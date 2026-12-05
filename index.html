@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<title>NEON RUNNER v1.6.1</title>
+<title>NEON RUNNER v1.8.0</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#05010f;
@@ -37,6 +37,11 @@
   #bX2{color:#ffd21e}
   #flash{position:fixed;inset:0;pointer-events:none;background:#00ffc8;opacity:0;
     mix-blend-mode:screen;transition:opacity .35s}
+  #fpsDisplay{position:fixed;bottom:max(14px, env(safe-area-inset-bottom));left:50%;
+    transform:translateX(-50%);color:#00ffc8;font-size:10px;letter-spacing:2px;
+    opacity:.65;pointer-events:none;display:none;
+    text-shadow:0 0 8px currentColor;padding:4px 10px;border-radius:4px;
+    background:rgba(0,0,0,.4)}
   #btnPause{position:fixed;top:max(14px, env(safe-area-inset-top));left:50%;transform:translateX(-50%);
     width:44px;height:44px;border-radius:50%;
     background:rgba(0,229,255,.08);border:1px solid #00e5ff;color:#00e5ff;
@@ -97,21 +102,25 @@
   .ver{position:absolute;bottom:16px;left:0;right:0;text-align:center;
     font-size:10px;letter-spacing:3px;color:#7a5cff;opacity:.5;pointer-events:none}
 
-  /* Dev trigger */
   #devTrigger{position:absolute;bottom:6px;right:8px;background:none;border:none;
     font-family:inherit;font-size:14px;color:#7a5cff;opacity:.35;cursor:pointer;
     padding:6px 10px;border-radius:6px;pointer-events:auto;transition:opacity .2s,color .2s;
     -webkit-tap-highlight-color:transparent}
   #devTrigger:hover{opacity:.9;color:#00ffc8}
 
-  /* Password input */
-  #passInput{background:rgba(0,0,0,.6);border:1px solid #7a5cff;border-radius:6px;
-    color:#00ffc8;padding:12px 14px;font-family:inherit;font-size:16px;outline:none;
-    pointer-events:auto;width:100%;text-align:center;letter-spacing:6px;
+  .pass-wrap{position:relative;width:100%;pointer-events:auto}
+  .pass-wrap #passInput{background:rgba(0,0,0,.6);border:1px solid #7a5cff;border-radius:6px;
+    color:#00ffc8;padding:12px 46px 12px 14px;font-family:inherit;font-size:16px;outline:none;
+    width:100%;text-align:center;letter-spacing:4px;
     transition:border-color .2s,box-shadow .2s}
-  #passInput:focus{border-color:#00ffc8;box-shadow:0 0 12px rgba(0,255,200,.3)}
+  .pass-wrap #passInput:focus{border-color:#00ffc8;box-shadow:0 0 12px rgba(0,255,200,.3)}
+  #passToggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);
+    background:none;border:none;cursor:pointer;font-size:18px;padding:4px 6px;
+    color:#7a5cff;pointer-events:auto;line-height:1;
+    transition:color .15s,transform .15s;-webkit-tap-highlight-color:transparent}
+  #passToggle:hover{color:#00ffc8}
+  #passToggle:active{transform:translateY(-50%) scale(.9)}
 
-  /* Console */
   .dev-window{background:rgba(5,1,15,.97);border:1px solid #00ffc8;border-radius:12px;
     box-shadow:0 0 32px rgba(0,255,200,.35),inset 0 0 16px rgba(0,255,200,.05);
     padding:16px;width:100%;max-width:540px;display:flex;flex-direction:column;gap:10px;
@@ -142,7 +151,7 @@
     color:#00ffc8;padding:10px 12px;font-family:inherit;font-size:13px;
     outline:none;pointer-events:auto;transition:border-color .2s,box-shadow .2s}
   #devInput:focus{border-color:#00ffc8;box-shadow:0 0 12px rgba(0,255,200,.3)}
-  #devHints{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow-y:auto;
+  #devHints{display:flex;flex-direction:column;gap:3px;max-height:170px;overflow-y:auto;
     background:rgba(0,0,0,.4);border:1px solid rgba(0,255,200,.12);border-radius:6px;
     padding:5px;font-size:11px;line-height:1.5;pointer-events:auto}
   #devHints:empty{display:none}
@@ -162,19 +171,20 @@
 <body>
 <canvas id="c"></canvas>
 <div id="flash"></div>
+<div id="fpsDisplay">60 FPS</div>
 <button id="btnPause" title="Пауза (P / Esc)">⏸</button>
 
 <div id="ui">
   <div id="top">
-    <div id="scoreBox"><span id="score">0</span><small>ОЧКИ</small></div>
+    <div id="scoreBox"><span id="score">0</span><small id="lblScore">ОЧКИ</small></div>
     <div>
-      <div id="coinBox"><span id="coins">0</span><small>МОНЕТЫ</small></div>
+      <div id="coinBox"><span id="coins">0</span><small id="lblCoins">МОНЕТЫ</small></div>
       <div id="boardTag"></div>
     </div>
   </div>
   <div id="bottom">
-    <div class="buff" id="bMagnet">🧲 МАГНИТ <span id="tMagnet"></span></div>
-    <div class="buff" id="bX2">×2 ОЧКИ <span id="tX2"></span></div>
+    <div class="buff" id="bMagnet"><span id="lblMagnet">🧲 МАГНИТ</span> <span id="tMagnet"></span></div>
+    <div class="buff" id="bX2"><span id="lblX2">×2 ОЧКИ</span> <span id="tX2"></span></div>
   </div>
 </div>
 
@@ -205,7 +215,6 @@
     <div class="btn-group">
       <button class="main" id="btnStart">ИГРАТЬ</button>
     </div>
-    <button id="devTrigger" title="System">⚙</button>
     <div class="ver" data-ver></div>
   </div>
 </div>
@@ -222,6 +231,7 @@
       <button class="main" id="btnResume">ПРОДОЛЖИТЬ</button>
       <button class="main secondary" id="btnQuit">В МЕНЮ</button>
     </div>
+    <button id="devTrigger" title="System">⚙</button>
     <div class="ver" data-ver></div>
   </div>
 </div>
@@ -237,12 +247,14 @@
   </div>
 </div>
 
-<!-- DEV PASSWORD -->
 <div class="overlay hide" id="devPass">
   <div class="menu-card" style="max-width:340px">
     <h1 style="font-size:22px">SYSTEM</h1>
     <div class="sub">ВВЕДИТЕ КОД ДОСТУПА</div>
-    <input type="password" id="passInput" placeholder="••••••••••••" autocomplete="off"/>
+    <div class="pass-wrap">
+      <input type="password" id="passInput" placeholder="••••••••••••" autocomplete="off"/>
+      <button id="passToggle" type="button" title="Показать пароль">👁</button>
+    </div>
     <div class="btn-group">
       <button class="main" id="passSubmit">ВОЙТИ</button>
       <button class="main secondary" id="passCancel">ОТМЕНА</button>
@@ -250,7 +262,6 @@
   </div>
 </div>
 
-<!-- DEV CONSOLE -->
 <div class="overlay hide" id="devConsole">
   <div class="dev-window">
     <div class="dev-header">
@@ -273,46 +284,62 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.6.1';
+const VERSION = '1.8.0';
 document.querySelectorAll('[data-ver]').forEach(el => el.textContent = 'v' + VERSION);
 
-/* ═══════════════════════════════════════════════════════════════
-   КОНСТАНТЫ
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ КОНСТАНТЫ ═══════ */
 const LANE_X      = [-2, 0, 2];
 const SPAWN_Z     = -140;
 const DESPAWN_Z   = 16;
-
 const STAND_H     = 1.6;
 const ROLL_H      = 0.62;
 const ROLL_TIME   = 0.55;
 const GRAVITY     = -62;
 const JUMP_V      = 15.5;
-
 const BASE_SPEED  = 26;
 const MAX_SPEED   = 56;
-
 const SCORE_PER_SEC = 20;
 const COIN_SCORE    = 10;
 const BOARD_COST    = 100;
 const BOARD_CD_TIME = 15;
-
 const COIN_MAX      = 260;
 const OB_PER_TYPE   = 26;
 const PU_MAX        = 8;
 const MAX_PICKUPS   = COIN_MAX + PU_MAX;
 const MAX_OBSTACLES = OB_PER_TYPE * 3;
-
 const MAGNET_TIME   = 8;
 const X2_TIME       = 10;
+const DEFAULT_MAGNET_R2 = 110;
+const TRAIL_LEN     = 12;
 
 const rnd      = Math.random;
 const randInt  = n => (rnd() * n) | 0;
 const clamp    = (v, a, b) => v < a ? a : v > b ? b : v;
 
-/* ═══════════════════════════════════════════════════════════════
-   ЗВУК
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ DEV-СОСТОЯНИЕ ═══════ */
+const dev = {
+  active: false,
+  immortal: false,
+  noclip: false,
+  noObstacles: false,
+  infiniteCoins: false,
+  infiniteBuffs: { magnet: false, x2: false, board: false },
+  speedMultiplier: 1,
+  timeScale: 1,
+  magnetR2: DEFAULT_MAGNET_R2,
+  jumpV: JUMP_V,
+  showFps: false,
+  ghost: false,
+  trail: false,
+  autoplay: false,
+  soundOff: false,
+  disableCoins: false,
+  disableShield: false,
+  lang: 'ru',
+  coinColor: new THREE.Color(0xffd21e)
+};
+
+/* ═══════ ЗВУК ═══════ */
 let audioCtx = null;
 let masterGain = null;
 let volume = 0.7;
@@ -336,7 +363,7 @@ function ensureAudio() {
 }
 
 function beep(freq, dur, type = 'sine', vol = 0.2, slideTo = null) {
-  if (!audioCtx || !masterGain || volume < 0.005) return;
+  if (dev.soundOff || !audioCtx || !masterGain || volume < 0.005) return;
   const t = audioCtx.currentTime;
   const o = audioCtx.createOscillator();
   const g = audioCtx.createGain();
@@ -351,7 +378,7 @@ function beep(freq, dur, type = 'sine', vol = 0.2, slideTo = null) {
 }
 
 function noiseBurst(dur, vol = 0.2, freq = 1000) {
-  if (!audioCtx || !masterGain || volume < 0.005) return;
+  if (dev.soundOff || !audioCtx || !masterGain || volume < 0.005) return;
   const t = audioCtx.currentTime;
   const size = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
   const buf = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
@@ -397,9 +424,7 @@ const SFX = {
   click()   { beep(720, 0.06, 'square', 0.12); }
 };
 
-/* ═══════════════════════════════════════════════════════════════
-   RENDERER / SCENE
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ RENDERER / SCENE ═══════ */
 const canvas   = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({
   canvas, antialias: true, powerPreference: 'high-performance',
@@ -416,9 +441,7 @@ const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 50
 camera.position.set(0, 4.3, 9.5);
 camera.lookAt(0, 1.3, -11);
 
-/* ═══════════════════════════════════════════════════════════════
-   ЗЕМЛЯ
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ ЗЕМЛЯ ═══════ */
 const groundMat = new THREE.ShaderMaterial({
   uniforms: {
     uScroll:   { value: 0 },
@@ -426,7 +449,7 @@ const groundMat = new THREE.ShaderMaterial({
     uFogNear:  { value: 40 },
     uFogFar:   { value: 150 }
   },
-  vertexShader: /* glsl */`
+  vertexShader: `
     varying vec3 vW;
     varying float vD;
     void main(){
@@ -436,7 +459,7 @@ const groundMat = new THREE.ShaderMaterial({
       vD = -mv.z;
       gl_Position = projectionMatrix * mv;
     }`,
-  fragmentShader: /* glsl */`
+  fragmentShader: `
     uniform float uScroll;
     uniform vec3  uFogColor;
     uniform float uFogNear;
@@ -466,18 +489,18 @@ ground.rotation.x = -Math.PI / 2;
 ground.position.set(0, 0, -170);
 scene.add(ground);
 
-/* ═══════════════════════════════════════════════════════════════
-   ИГРОК
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ ИГРОК ═══════ */
 const playerGroup = new THREE.Group();
 const playerMat = new THREE.ShaderMaterial({
-  vertexShader: /* glsl */`
+  uniforms: { uOpacity: { value: 1.0 } },
+  vertexShader: `
     varying vec3 vLocalPos;
     void main(){
       vLocalPos = position;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     }`,
-  fragmentShader: /* glsl */`
+  fragmentShader: `
+    uniform float uOpacity;
     varying vec3 vLocalPos;
     void main(){
       vec3 d = abs(abs(vLocalPos) - vec3(0.4, 0.5, 0.4));
@@ -486,23 +509,43 @@ const playerMat = new THREE.ShaderMaterial({
       float m2 = d.x + d.y + d.z - m1 - m3;
       float edge = 1.0 - smoothstep(0.0, 0.028, m2);
       vec3 col = mix(vec3(0.0, 0.898, 1.0), vec3(1.0), edge);
-      gl_FragColor = vec4(col, 1.0);
-    }`
+      gl_FragColor = vec4(col, uOpacity);
+    }`,
+  transparent: false
 });
 const playerMesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1, 0.8), playerMat);
 playerGroup.add(playerMesh);
 scene.add(playerGroup);
 
-/* ═══════════════════════════════════════════════════════════════
-   ЩИТ
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ СЛЕД ЗА ИГРОКОМ ═══════ */
+const _trailColor = new THREE.Color(0, 0, 0);
+const trailMesh = new THREE.InstancedMesh(
+  new THREE.BoxGeometry(0.8, 1, 0.8),
+  new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  }),
+  TRAIL_LEN
+);
+trailMesh.frustumCulled = false;
+trailMesh.visible = false;
+for (let i = 0; i < TRAIL_LEN; i++) trailMesh.setColorAt(i, _trailColor);
+scene.add(trailMesh);
+
+const trailPos = [];
+for (let i = 0; i < TRAIL_LEN; i++)
+  trailPos.push({ x: 0, y: 0, sx: 1, sy: STAND_H });
+
+/* ═══════ ЩИТ ═══════ */
 const SHIELD_R = 1.25;
 const shieldMat = new THREE.ShaderMaterial({
   uniforms: {
     uTime:  { value: 0 },
     uColor: { value: new THREE.Color(0x00ffc8) }
   },
-  vertexShader: /* glsl */`
+  vertexShader: `
     varying vec3 vNormal;
     varying vec3 vViewPos;
     varying vec3 vLocalPos;
@@ -513,7 +556,7 @@ const shieldMat = new THREE.ShaderMaterial({
       vViewPos  = mv.xyz;
       gl_Position = projectionMatrix * mv;
     }`,
-  fragmentShader: /* glsl */`
+  fragmentShader: `
     uniform float uTime;
     uniform vec3  uColor;
     varying vec3 vNormal;
@@ -563,11 +606,8 @@ shieldMesh.visible = false;
 shieldMesh.frustumCulled = false;
 scene.add(shieldMesh);
 
-/* ═══════════════════════════════════════════════════════════════
-   ПИКАПЫ
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ ПИКАПЫ ═══════ */
 const _white = new THREE.Color(0xffffff);
-const COIN_COLOR = new THREE.Color(0xffd21e);
 
 function createPickupGeometry() {
   const coinGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.09, 8);
@@ -603,7 +643,7 @@ const pickupMat = new THREE.ShaderMaterial({
     uFogNear:  { value: 40 },
     uFogFar:   { value: 150 }
   },
-  vertexShader: /* glsl */`
+  vertexShader: `
     attribute float shapeId;
     attribute float instShapeId;
     varying vec3 vColor;
@@ -615,7 +655,7 @@ const pickupMat = new THREE.ShaderMaterial({
       vColor = instanceColor;
       vViewDist = -mv.z;
     }`,
-  fragmentShader: /* glsl */`
+  fragmentShader: `
     uniform vec3 uFogColor;
     uniform float uFogNear;
     uniform float uFogFar;
@@ -647,9 +687,7 @@ const puArr = new Array(PU_MAX);
 for (let i = 0; i < PU_MAX; i++)
   puArr[i] = { active: false, x: 0, y: 0, z: 0, rot: 0, kind: 0, color: new THREE.Color() };
 
-/* ═══════════════════════════════════════════════════════════════
-   ПРЕПЯТСТВИЯ
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ ПРЕПЯТСТВИЯ ═══════ */
 const OB_DEF = [
   { w: 1.9, h: 1.5,  d: 0.6, cy: 1.90,  yMin: 1.15, yMax: 99 },
   { w: 1.9, h: 0.85, d: 0.6, cy: 0.425, yMin: -1,   yMax: 0.85 },
@@ -680,9 +718,7 @@ for (let t = 0; t < 3; t++) {
   obPools.push(pool);
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   СОСТОЯНИЕ
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ СОСТОЯНИЕ ═══════ */
 let gameState = 'menu';
 
 const player = {
@@ -697,17 +733,34 @@ let spawnAccum = 0, nextGap = 0;
 let coinSoundCooldown = 0;
 let shieldBuffTime = 0;
 
-const dev = {
-  active: false,
-  immortal: false,
-  infiniteCoins: false,
-  infiniteBuffs: { magnet: false, x2: false, board: false },
-  speedMultiplier: 1
+/* ═══════ ЛОКАЛИЗАЦИЯ ═══════ */
+const I18N = {
+  ru: {
+    score: 'ОЧКИ', coins: 'МОНЕТЫ',
+    magnet: '🧲 МАГНИТ', x2: '×2 ОЧКИ',
+    shieldActive: '🛡 ЩИТ АКТИВЕН',
+    shieldReady:  '[B] ЩИТ ГОТОВ',
+    shieldCd:     '[B] КД: ', cdSuffix: 'с'
+  },
+  en: {
+    score: 'SCORE', coins: 'COINS',
+    magnet: '🧲 MAGNET', x2: '×2 POINTS',
+    shieldActive: '🛡 SHIELD ACTIVE',
+    shieldReady:  '[B] SHIELD READY',
+    shieldCd:     '[B] CD: ', cdSuffix: 's'
+  }
 };
 
-/* ═══════════════════════════════════════════════════════════════
-   ПУЛЫ / СПАВН
-   ═══════════════════════════════════════════════════════════════ */
+function applyLang() {
+  const t = I18N[dev.lang];
+  document.getElementById('lblScore').textContent = t.score;
+  document.getElementById('lblCoins').textContent = t.coins;
+  document.getElementById('lblMagnet').textContent = t.magnet;
+  document.getElementById('lblX2').textContent = t.x2;
+  refreshHUD();
+}
+
+/* ═══════ ПУЛЫ / СПАВН ═══════ */
 function isObstructed(x, z) {
   for (let t = 0; t < 3; t++) {
     const p = obPools[t];
@@ -732,6 +785,7 @@ function spawnCoin(x, y, z) {
 }
 
 function spawnObstacle(type, lane, z) {
+  if (dev.noObstacles) return;
   const pool = obPools[type];
   for (let i = 0; i < OB_PER_TYPE; i++) {
     const o = pool[i];
@@ -804,9 +858,7 @@ function spawnPattern(z) {
   return len;
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   УПРАВЛЕНИЕ
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ УПРАВЛЕНИЕ ═══════ */
 function tryLane(dir) {
   if (gameState !== 'play') return;
   const nl = player.lane + dir;
@@ -816,7 +868,7 @@ function tryLane(dir) {
 function tryJump() {
   if (gameState !== 'play') return;
   if (player.onGround) {
-    player.vy = JUMP_V;
+    player.vy = dev.jumpV;
     player.onGround = false;
     player.rolling = false;
     player.rollTimer = 0;
@@ -833,8 +885,9 @@ function tryRoll() {
 }
 
 function tryBoard() {
+  if (dev.disableShield) return;
   if (gameState !== 'play' || boardActive) return;
-  if (boardCooldown > 0) { SFX.error(); return; }
+  if (boardCooldown > 0 && !dev.infiniteBuffs.board) { SFX.error(); return; }
   if (coins >= BOARD_COST || dev.infiniteCoins || dev.infiniteBuffs.board) {
     if (!dev.infiniteCoins && !dev.infiniteBuffs.board) coins -= BOARD_COST;
     boardActive = true;
@@ -867,7 +920,6 @@ addEventListener('keydown', e => {
   }
 });
 
-/* ── ТАЧ-УПРАВЛЕНИЕ ── */
 let tsX = 0, tsY = 0;
 let lastTapTime = 0;
 
@@ -892,27 +944,15 @@ window.addEventListener('touchend', e => {
 
   if (Math.max(adx, ady) < 30) {
     const now = Date.now();
-    const DOUBLE_TAP_DELAY = 300;
-    if (now - lastTapTime < DOUBLE_TAP_DELAY) {
-      tryBoard();
-      lastTapTime = 0;
-    } else {
-      tryJump();
-      lastTapTime = now;
-    }
+    if (now - lastTapTime < 300) { tryBoard(); lastTapTime = 0; }
+    else { tryJump(); lastTapTime = now; }
     return;
   }
-  if (adx > ady) {
-    tryLane(dx > 0 ? 1 : -1);
-  } else {
-    if (dy > 0) tryRoll();
-    else tryJump();
-  }
+  if (adx > ady) tryLane(dx > 0 ? 1 : -1);
+  else { if (dy > 0) tryRoll(); else tryJump(); }
 }, { passive: false });
 
-/* ═══════════════════════════════════════════════════════════════
-   HUD
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ HUD ═══════ */
 const elScore   = document.getElementById('score');
 const elCoins   = document.getElementById('coins');
 const elBoard   = document.getElementById('boardTag');
@@ -929,6 +969,8 @@ const elGoCoins = document.getElementById('goCoins');
 const elBtnPause  = document.getElementById('btnPause');
 const elVol       = document.getElementById('vol');
 const elVolVal    = document.getElementById('volVal');
+const elFps       = document.getElementById('fpsDisplay');
+const elUI        = document.getElementById('ui');
 
 elVol.value = Math.round(volume * 100);
 elVolVal.textContent = Math.round(volume * 100) + '%';
@@ -943,17 +985,20 @@ elVol.addEventListener('input', e => {
 });
 
 function refreshHUD() {
+  const t = I18N[dev.lang];
   elScore.textContent = Math.floor(score);
   elCoins.textContent = dev.infiniteCoins ? '∞' : coins;
 
-  if (boardActive) {
-    elBoard.textContent = "🛡 ЩИТ АКТИВЕН";
+  if (dev.disableShield) {
+    elBoard.className = '';
+  } else if (boardActive) {
+    elBoard.textContent = t.shieldActive;
     elBoard.className = 'active';
   } else if (boardCooldown > 0 && !dev.infiniteBuffs.board) {
-    elBoard.textContent = `[B] КД: ${Math.ceil(boardCooldown)}с`;
+    elBoard.textContent = t.shieldCd + Math.ceil(boardCooldown) + t.cdSuffix;
     elBoard.className = 'cd';
   } else if (coins >= BOARD_COST || dev.infiniteCoins || dev.infiniteBuffs.board) {
-    elBoard.textContent = "[B] ЩИТ ГОТОВ";
+    elBoard.textContent = t.shieldReady;
     elBoard.className = 'on';
   } else {
     elBoard.className = '';
@@ -961,12 +1006,12 @@ function refreshHUD() {
 
   if (magnetTimer > 0) {
     elMagnet.classList.add('on');
-    elTMagnet.textContent = dev.infiniteBuffs.magnet ? '∞' : magnetTimer.toFixed(1) + 'с';
+    elTMagnet.textContent = dev.infiniteBuffs.magnet ? '∞' : magnetTimer.toFixed(1) + t.cdSuffix;
   } else elMagnet.classList.remove('on');
 
   if (x2Timer > 0) {
     elX2.classList.add('on');
-    elTX2.textContent = dev.infiniteBuffs.x2 ? '∞' : x2Timer.toFixed(1) + 'с';
+    elTX2.textContent = dev.infiniteBuffs.x2 ? '∞' : x2Timer.toFixed(1) + t.cdSuffix;
   } else elX2.classList.remove('on');
 }
 
@@ -978,14 +1023,13 @@ function updateHUD(dt) {
   refreshHUD();
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   DEV CONSOLE
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ DEV CONSOLE ═══════ */
 const DEV_PASSWORD = 'Mms251067!?.';
 
 const elDevTrigger = document.getElementById('devTrigger');
 const elDevPass    = document.getElementById('devPass');
 const elPassInput  = document.getElementById('passInput');
+const elPassToggle = document.getElementById('passToggle');
 const elPassSubmit = document.getElementById('passSubmit');
 const elPassCancel = document.getElementById('passCancel');
 const elDevConsole = document.getElementById('devConsole');
@@ -997,23 +1041,49 @@ const elDevHints   = document.getElementById('devHints');
 
 const devHistory = [];
 let devHistIdx = 0;
+let passVisible = false;
 
-/* Список команд с описаниями (для подсказок и справки) */
 const DEV_COMMANDS = [
-  { cmd: 'help',                desc: 'список команд' },
-  { cmd: 'god',                 desc: 'бессмертие (вкл/выкл)' },
-  { cmd: 'inf coins',           desc: 'бесконечные монеты' },
-  { cmd: 'inf magnet',          desc: 'бесконечный магнит' },
-  { cmd: 'inf x2',              desc: 'бесконечные ×2 очки' },
-  { cmd: 'inf shield',          desc: 'бесконечный щит' },
-  { cmd: 'buff magnet <сек>',   desc: 'магнит на N секунд' },
-  { cmd: 'buff x2 <сек>',       desc: '×2 очки на N секунд' },
-  { cmd: 'buff shield <сек>',   desc: 'щит на N секунд' },
-  { cmd: 'speed <множитель>',   desc: 'множитель скорости (1 = норма)' },
-  { cmd: 'coins <N>',           desc: 'установить монеты' },
-  { cmd: 'score <N>',           desc: 'установить очки' },
-  { cmd: 'reset',               desc: 'сбросить все dev-флаги' },
-  { cmd: 'clear',               desc: 'очистить лог' }
+  { cmd: 'help',              desc: 'список команд' },
+  { cmd: 'reset',             desc: 'сбросить все dev-флаги' },
+  { cmd: 'clear',             desc: 'очистить лог' },
+  { cmd: 'profile',           desc: 'FPS, draw calls, треугольники' },
+  { cmd: 'god',               desc: 'бессмертие (вкл/выкл)' },
+  { cmd: 'noclip',            desc: 'проходить сквозь препятствия' },
+  { cmd: 'kill',              desc: 'мгновенный game over' },
+  { cmd: 'tp <0|1|2>',        desc: 'телепорт в полосу' },
+  { cmd: 'jump <v>',          desc: 'сила прыжка (по умолч. 15.5)' },
+  { cmd: 'ghost',             desc: 'игрок полупрозрачный' },
+  { cmd: 'trail',             desc: 'след за игроком' },
+  { cmd: 'autoplay',          desc: 'автоигра (бот)' },
+  { cmd: 'speed <множитель>', desc: 'множитель скорости' },
+  { cmd: 'slowmo <x>',        desc: 'таймскейл (0.5 = слоу-мо)' },
+  { cmd: 'coins <N>',         desc: 'установить монеты' },
+  { cmd: 'score <N>',         desc: 'установить очки' },
+  { cmd: 'inf coins',         desc: 'бесконечные монеты' },
+  { cmd: 'disable coins',     desc: 'выключить сбор монет' },
+  { cmd: 'coincolor <#hex>',  desc: 'цвет монет' },
+  { cmd: 'rain <N>',          desc: 'спавн N монет впереди' },
+  { cmd: 'inf magnet',        desc: 'бесконечный магнит' },
+  { cmd: 'inf x2',            desc: 'бесконечные ×2 очки' },
+  { cmd: 'inf shield',        desc: 'бесконечный щит' },
+  { cmd: 'buff magnet <сек>', desc: 'магнит на N секунд' },
+  { cmd: 'buff x2 <сек>',     desc: '×2 на N секунд' },
+  { cmd: 'buff shield <сек>', desc: 'щит на N секунд' },
+  { cmd: 'magnetradius <r>',  desc: 'радиус магнита (≈10.5)' },
+  { cmd: 'spawn magnet',      desc: 'магнит в текущей полосе' },
+  { cmd: 'spawn x2',          desc: '×2 в текущей полосе' },
+  { cmd: 'clearcd',           desc: 'сбросить КД щита' },
+  { cmd: 'disable shield',    desc: 'выключить щит' },
+  { cmd: 'noobs',             desc: 'выключить препятствия' },
+  { cmd: 'cam <z>',           desc: 'позиция камеры по Z' },
+  { cmd: 'fov <deg>',         desc: 'угол обзора (по умолч. 72)' },
+  { cmd: 'bg <#hex>',         desc: 'цвет фона/тумана' },
+  { cmd: 'hud',               desc: 'скрыть/показать HUD' },
+  { cmd: 'fps',               desc: 'счётчик FPS' },
+  { cmd: 'title <text>',      desc: 'заголовок вкладки' },
+  { cmd: 'lang <ru|en>',      desc: 'язык HUD' },
+  { cmd: 'disable sound',     desc: 'выключить звук' }
 ];
 
 function devPrint(text, cls = '') {
@@ -1041,7 +1111,6 @@ function devPrintRich(parts, cls = '') {
   elDevLog.scrollTop = elDevLog.scrollHeight;
 }
 
-/* ─── Подсказки под полем ввода ─── */
 function updateHints() {
   const q = elDevInput.value.trim().toLowerCase();
   elDevHints.innerHTML = '';
@@ -1058,12 +1127,11 @@ function updateHints() {
     return;
   }
 
-  list.slice(0, 8).forEach(entry => {
+  list.slice(0, 10).forEach(entry => {
     const row = document.createElement('div');
     row.className = 'dev-hint';
 
     const cmdEl = document.createElement('b');
-    // Разбиваем команду на текст и <аргументы> для подсветки
     const parts = entry.cmd.split(/(<[^>]+>)/g);
     parts.forEach(p => {
       if (p.startsWith('<') && p.endsWith('>')) {
@@ -1084,7 +1152,6 @@ function updateHints() {
     row.addEventListener('click', () => {
       elDevInput.value = entry.cmd;
       elDevInput.focus();
-      // Выделяем <аргумент>, чтобы можно было сразу заменить
       const start = entry.cmd.indexOf('<');
       if (start >= 0) {
         const end = entry.cmd.indexOf('>', start) + 1;
@@ -1102,9 +1169,12 @@ function updateHints() {
 elDevInput.addEventListener('input', updateHints);
 elDevInput.addEventListener('focus', updateHints);
 
-/* ─── Кнопка "?" — полная справка в лог ─── */
 elDevHelp.addEventListener('click', () => {
   SFX.click();
+  printFullHelp();
+});
+
+function printFullHelp() {
   devPrint('─── СПРАВКА ПО КОМАНДАМ ───', 'info');
   DEV_COMMANDS.forEach(entry => {
     const parts = entry.cmd.split(/(<[^>]+>)/g);
@@ -1117,24 +1187,33 @@ elDevHelp.addEventListener('click', () => {
     line.push([entry.desc, 'info']);
     devPrintRich(line);
   });
-  devPrint('Подсказка: Tab — автодополнение, клик по строке ниже — вставить команду.', 'info');
+  devPrint('Подсказка: Tab — автодополнение, клик по строке ниже — вставить команду, ↑/↓ — история.', 'info');
   elDevLog.scrollTop = elDevLog.scrollHeight;
+}
+
+function setPassVisible(v) {
+  passVisible = v;
+  elPassInput.type = v ? 'text' : 'password';
+  elPassToggle.textContent = v ? '🙈' : '👁';
+  elPassToggle.title = v ? 'Скрыть пароль' : 'Показать пароль';
+}
+
+elPassToggle.addEventListener('click', () => {
+  SFX.click();
+  setPassVisible(!passVisible);
 });
 
-/* ─── Пароль ─── */
 elDevTrigger.addEventListener('click', () => {
   SFX.click();
   elDevPass.classList.remove('hide');
   elPassInput.value = '';
+  setPassVisible(false);
   elPassInput.style.borderColor = '';
   elPassInput.style.boxShadow = '';
   setTimeout(() => elPassInput.focus(), 60);
 });
 
-function closePass() {
-  elDevPass.classList.add('hide');
-}
-
+function closePass() { elDevPass.classList.add('hide'); }
 elPassCancel.addEventListener('click', () => { SFX.click(); closePass(); });
 
 function tryPass() {
@@ -1171,25 +1250,16 @@ elDevClose.addEventListener('click', () => {
   elDevConsole.classList.add('hide');
 });
 
-/* ─── Полный help как текст (для команды help) ─── */
-function printFullHelp() {
-  devPrint('─── СПРАВКА ПО КОМАНДАМ ───', 'info');
-  DEV_COMMANDS.forEach(entry => {
-    const parts = entry.cmd.split(/(<[^>]+>)/g);
-    const line = [];
-    parts.forEach(p => {
-      if (p.startsWith('<') && p.endsWith('>')) line.push([p, 'arg']);
-      else line.push([p, 'ok']);
-    });
-    line.push(['   —   ', 'info']);
-    line.push([entry.desc, 'info']);
-    devPrintRich(line);
-  });
-  devPrint('Подсказка: Tab — автодополнение, клик по строке ниже — вставить команду.', 'info');
-}
-
-/* ─── Парсер команд ─── */
+/* ═══════ ПАРСЕР КОМАНД ═══════ */
 function devParseArgs(s) { return s.trim().split(/\s+/).filter(Boolean); }
+
+function parseHexColor(str) {
+  if (!str) return null;
+  let s = str.trim();
+  if (s.startsWith('#')) s = s.slice(1);
+  if (!/^[0-9a-fA-F]{6}$/.test(s)) return null;
+  return parseInt(s, 16);
+}
 
 function devProcessCommand(raw) {
   const tokens = devParseArgs(raw);
@@ -1199,31 +1269,84 @@ function devProcessCommand(raw) {
   const args = tokens.slice(1);
 
   switch (cmd) {
-    case 'help':
-      printFullHelp();
-      break;
+    case 'help': printFullHelp(); break;
 
     case 'god':
       dev.immortal = !dev.immortal;
       devPrint('Бессмертие: ' + (dev.immortal ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
       break;
 
+    case 'noclip':
+      dev.noclip = !dev.noclip;
+      devPrint('Noclip: ' + (dev.noclip ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+      break;
+
+    case 'noobs':
+      dev.noObstacles = !dev.noObstacles;
+      if (dev.noObstacles) {
+        for (let t = 0; t < 3; t++)
+          for (let i = 0; i < OB_PER_TYPE; i++) obPools[t][i].active = false;
+      }
+      devPrint('Препятствия: ' + (dev.noObstacles ? 'ВЫКЛ' : 'ВКЛ'), 'ok');
+      break;
+
+    case 'kill':
+      if (gameState !== 'play') { devPrint('Не в игре', 'err'); break; }
+      gameOver();
+      devPrint('Game over', 'ok');
+      break;
+
+    case 'tp': {
+      const v = parseInt(args[0], 10);
+      if (![0,1,2].includes(v)) { devPrint('Ошибка: полоса 0/1/2', 'err'); break; }
+      player.lane = v; player.x = LANE_X[v];
+      devPrint('Полоса ' + v, 'ok');
+      break;
+    }
+
+    case 'jump': {
+      const v = parseFloat(args[0]);
+      if (!isFinite(v) || v <= 0) { devPrint('Текущая сила прыжка: ' + dev.jumpV, 'info'); break; }
+      dev.jumpV = v;
+      devPrint('Сила прыжка: ' + v, 'ok');
+      break;
+    }
+
+    case 'ghost':
+      dev.ghost = !dev.ghost;
+      playerMat.uniforms.uOpacity.value = dev.ghost ? 0.35 : 1.0;
+      playerMat.transparent = dev.ghost;
+      playerMat.needsUpdate = true;
+      devPrint('Ghost: ' + (dev.ghost ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+      break;
+
+    case 'trail':
+      dev.trail = !dev.trail;
+      trailMesh.visible = dev.trail;
+      devPrint('Trail: ' + (dev.trail ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+      break;
+
+    case 'autoplay':
+      dev.autoplay = !dev.autoplay;
+      devPrint('Autoplay: ' + (dev.autoplay ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+      break;
+
     case 'inf': {
       const sub = (args[0] || '').toLowerCase();
       if (sub === 'coins' || sub === 'money') {
         dev.infiniteCoins = !dev.infiniteCoins;
-        devPrint('Бесконечные монеты: ' + (dev.infiniteCoins ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+        devPrint('∞ монеты: ' + (dev.infiniteCoins ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
       } else if (sub === 'magnet') {
         dev.infiniteBuffs.magnet = !dev.infiniteBuffs.magnet;
-        devPrint('Бесконечный магнит: ' + (dev.infiniteBuffs.magnet ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+        devPrint('∞ магнит: ' + (dev.infiniteBuffs.magnet ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
       } else if (sub === 'x2') {
         dev.infiniteBuffs.x2 = !dev.infiniteBuffs.x2;
-        devPrint('Бесконечный ×2: ' + (dev.infiniteBuffs.x2 ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+        devPrint('∞ ×2: ' + (dev.infiniteBuffs.x2 ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
       } else if (sub === 'shield' || sub === 'board') {
         dev.infiniteBuffs.board = !dev.infiniteBuffs.board;
-        devPrint('Бесконечный щит: ' + (dev.infiniteBuffs.board ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+        devPrint('∞ щит: ' + (dev.infiniteBuffs.board ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
       } else {
-        devPrint('Ошибка: укажите coins / magnet / x2 / shield', 'err');
+        devPrint('Ошибка: coins / magnet / x2 / shield', 'err');
       }
       break;
     }
@@ -1232,46 +1355,36 @@ function devProcessCommand(raw) {
       const sub = (args[0] || '').toLowerCase();
       const dur = parseFloat(args[1]);
       if (!isFinite(dur) || dur <= 0) {
-        devPrint('Ошибка: укажите время > 0 (buff <name> <sec>)', 'err');
+        devPrint('Ошибка: buff <name> <sec>', 'err');
         break;
       }
-      if (sub === 'magnet') {
-        magnetTimer = Math.max(magnetTimer, dur);
-        devPrint('Магнит на ' + dur + ' с', 'ok');
-      } else if (sub === 'x2') {
-        x2Timer = Math.max(x2Timer, dur);
-        devPrint('×2 на ' + dur + ' с', 'ok');
-      } else if (sub === 'shield' || sub === 'board') {
-        boardActive = true;
-        shieldBuffTime = dur;
-        devPrint('Щит на ' + dur + ' с', 'ok');
-      } else {
-        devPrint('Ошибка: укажите magnet / x2 / shield', 'err');
-      }
+      if (sub === 'magnet') { magnetTimer = Math.max(magnetTimer, dur); devPrint('Магнит ' + dur + 'с', 'ok'); }
+      else if (sub === 'x2') { x2Timer = Math.max(x2Timer, dur); devPrint('×2 ' + dur + 'с', 'ok'); }
+      else if (sub === 'shield' || sub === 'board') { boardActive = true; shieldBuffTime = dur; devPrint('Щит ' + dur + 'с', 'ok'); }
+      else devPrint('Ошибка: magnet / x2 / shield', 'err');
       break;
     }
 
     case 'speed': {
       const v = parseFloat(args[0]);
-      if (!isFinite(v) || v <= 0) {
-        devPrint('Текущий множитель скорости: ×' + dev.speedMultiplier, 'info');
-        break;
-      }
+      if (!isFinite(v) || v <= 0) { devPrint('Скорость: ×' + dev.speedMultiplier, 'info'); break; }
       dev.speedMultiplier = v;
       devPrint('Скорость: ×' + v, 'ok');
       break;
     }
 
+    case 'slowmo': {
+      const v = parseFloat(args[0]);
+      if (!isFinite(v) || v <= 0) { devPrint('Slowmo: ×' + dev.timeScale, 'info'); break; }
+      dev.timeScale = v;
+      devPrint('TimeScale: ×' + v, 'ok');
+      break;
+    }
+
     case 'coins': {
       const v = parseInt(args[0], 10);
-      if (!isFinite(v) || v < 0) {
-        devPrint('Ошибка: укажите целое число ≥ 0', 'err');
-        break;
-      }
-      if (dev.infiniteCoins) {
-        dev.infiniteCoins = false;
-        devPrint('Бесконечные монеты отключены', 'info');
-      }
+      if (!isFinite(v) || v < 0) { devPrint('Ошибка: целое ≥ 0', 'err'); break; }
+      if (dev.infiniteCoins) { dev.infiniteCoins = false; devPrint('∞ монеты выкл', 'info'); }
       coins = v;
       devPrint('Монеты: ' + v, 'ok');
       break;
@@ -1279,39 +1392,176 @@ function devProcessCommand(raw) {
 
     case 'score': {
       const v = parseInt(args[0], 10);
-      if (!isFinite(v) || v < 0) {
-        devPrint('Ошибка: укажите целое число ≥ 0', 'err');
-        break;
-      }
+      if (!isFinite(v) || v < 0) { devPrint('Ошибка: целое ≥ 0', 'err'); break; }
       score = v;
       devPrint('Очки: ' + v, 'ok');
       break;
     }
 
+    case 'coincolor': {
+      const c = parseHexColor(args[0]);
+      if (c === null) { devPrint('Ошибка: #RRGGBB', 'err'); break; }
+      dev.coinColor.setHex(c);
+      devPrint('Цвет монет: #' + c.toString(16).padStart(6, '0'), 'ok');
+      break;
+    }
+
+    case 'rain': {
+      const v = parseInt(args[0], 10);
+      if (!isFinite(v) || v <= 0 || v > 200) { devPrint('Ошибка: 1..200', 'err'); break; }
+      let count = 0;
+      for (let i = 0; i < v; i++) {
+        const lane = randInt(3);
+        spawnCoin(LANE_X[lane], 0.9, -30 - i * 1.2);
+        count++;
+      }
+      devPrint('Заспавнено монет: ' + count, 'ok');
+      break;
+    }
+
+    case 'magnetradius': {
+      const v = parseFloat(args[0]);
+      if (!isFinite(v) || v <= 0) { devPrint('Радиус: ' + Math.sqrt(dev.magnetR2).toFixed(1), 'info'); break; }
+      dev.magnetR2 = v * v;
+      devPrint('Радиус магнита: ' + v, 'ok');
+      break;
+    }
+
+    case 'spawn': {
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'magnet') { spawnPowerup(0, player.lane, -12); devPrint('Магнит в полосе ' + player.lane, 'ok'); }
+      else if (sub === 'x2') { spawnPowerup(1, player.lane, -12); devPrint('×2 в полосе ' + player.lane, 'ok'); }
+      else devPrint('Ошибка: spawn magnet / spawn x2', 'err');
+      break;
+    }
+
+    case 'clearcd':
+      boardCooldown = 0;
+      devPrint('КД щита сброшен', 'ok');
+      break;
+
+    case 'disable': {
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'sound') { dev.soundOff = !dev.soundOff; devPrint('Звук: ' + (dev.soundOff ? 'ВЫКЛ' : 'ВКЛ'), 'ok'); }
+      else if (sub === 'coins') { dev.disableCoins = !dev.disableCoins; devPrint('Сбор монет: ' + (dev.disableCoins ? 'ВЫКЛ' : 'ВКЛ'), 'ok'); }
+      else if (sub === 'shield') { dev.disableShield = !dev.disableShield; if (dev.disableShield) { boardActive = false; shieldMesh.visible = false; } devPrint('Щит: ' + (dev.disableShield ? 'ВЫКЛ' : 'ВКЛ'), 'ok'); }
+      else devPrint('Ошибка: sound / coins / shield', 'err');
+      break;
+    }
+
+    case 'cam': {
+      const v = parseFloat(args[0]);
+      if (!isFinite(v)) { devPrint('Камера Z: ' + camera.position.z.toFixed(2), 'info'); break; }
+      camera.position.z = v;
+      devPrint('Камера Z: ' + v, 'ok');
+      break;
+    }
+
+    case 'fov': {
+      const v = parseFloat(args[0]);
+      if (!isFinite(v) || v < 10 || v > 170) { devPrint('FOV: ' + camera.fov, 'info'); break; }
+      camera.fov = v;
+      camera.updateProjectionMatrix();
+      devPrint('FOV: ' + v, 'ok');
+      break;
+    }
+
+    case 'bg': {
+      const c = parseHexColor(args[0]);
+      if (c === null) { devPrint('Ошибка: bg #RRGGBB', 'err'); break; }
+      renderer.setClearColor(c, 1);
+      scene.fog.color.setHex(c);
+      groundMat.uniforms.uFogColor.value.setHex(c);
+      devPrint('Фон: #' + c.toString(16).padStart(6, '0'), 'ok');
+      break;
+    }
+
+    case 'hud':
+      elUI.style.display = elUI.style.display === 'none' ? '' : 'none';
+      devPrint('HUD: ' + (elUI.style.display === 'none' ? 'СКРЫТ' : 'ВИДЕН'), 'ok');
+      break;
+
+    case 'fps':
+      dev.showFps = !dev.showFps;
+      elFps.style.display = dev.showFps ? 'block' : 'none';
+      devPrint('FPS: ' + (dev.showFps ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+      break;
+
+    case 'title': {
+      const text = args.join(' ');
+      if (!text) { devPrint('Заголовок: ' + document.title, 'info'); break; }
+      document.title = text;
+      devPrint('Заголовок: ' + text, 'ok');
+      break;
+    }
+
+    case 'lang': {
+      const v = (args[0] || '').toLowerCase();
+      if (!I18N[v]) { devPrint('Языки: ru, en', 'err'); break; }
+      dev.lang = v;
+      applyLang();
+      devPrint('Язык: ' + v, 'ok');
+      break;
+    }
+
+    case 'profile': {
+      const info = renderer.info.render;
+      const fps = Math.round(1 / Math.max(loopDtAvg, 0.001));
+      devPrint('─── PROFILE ───', 'info');
+      devPrint('FPS: ' + fps, 'ok');
+      devPrint('Draw calls: ' + info.calls, 'ok');
+      devPrint('Треугольники: ' + info.triangles, 'ok');
+      devPrint('Геометрия: ' + renderer.info.memory.geometries, 'ok');
+      devPrint('Текстуры: ' + renderer.info.memory.textures, 'ok');
+      devPrint('Монет активно: ' + coinsArr.filter(c => c.active).length, 'ok');
+      let obsCount = 0;
+      for (let t = 0; t < 3; t++)
+        for (let i = 0; i < OB_PER_TYPE; i++) if (obPools[t][i].active) obsCount++;
+      devPrint('Препятствий активно: ' + obsCount, 'ok');
+      break;
+    }
+
     case 'reset':
       dev.immortal = false;
+      dev.noclip = false;
+      dev.noObstacles = false;
       dev.infiniteCoins = false;
       dev.infiniteBuffs.magnet = false;
       dev.infiniteBuffs.x2 = false;
       dev.infiniteBuffs.board = false;
       dev.speedMultiplier = 1;
+      dev.timeScale = 1;
+      dev.magnetR2 = DEFAULT_MAGNET_R2;
+      dev.jumpV = JUMP_V;
+      dev.showFps = false;
+      dev.ghost = false;
+      dev.trail = false;
+      dev.autoplay = false;
+      dev.soundOff = false;
+      dev.disableCoins = false;
+      dev.disableShield = false;
+      dev.coinColor.setHex(0xffd21e);
+      elFps.style.display = 'none';
+      trailMesh.visible = false;
+      playerMat.uniforms.uOpacity.value = 1.0;
+      playerMat.transparent = false;
+      playerMat.needsUpdate = true;
       shieldBuffTime = 0;
       devPrint('Все dev-флаги сброшены', 'ok');
       break;
 
     case 'clear':
       elDevLog.innerHTML = '';
-      devPrint('Лог очищен. "help" или "?" для списка команд.', 'info');
+      devPrint('Лог очищен. "help" для списка.', 'info');
       break;
 
     default:
-      devPrint('Неизвестная команда: ' + cmd + ' (help для списка)', 'err');
+      devPrint('Неизвестная команда: ' + cmd + ' (help)', 'err');
   }
   refreshHUD();
   updateHints();
 }
 
-/* ─── Keydown в поле ввода ─── */
 elDevInput.addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     e.preventDefault();
@@ -1361,9 +1611,7 @@ elDevInput.addEventListener('keydown', e => {
   }
 });
 
-/* ═══════════════════════════════════════════════════════════════
-   ПАУЗА
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ ПАУЗА ═══════ */
 function pauseGame() {
   if (gameState !== 'play') return;
   gameState = 'paused';
@@ -1400,9 +1648,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && gameState === 'play') pauseGame();
 });
 
-/* ═══════════════════════════════════════════════════════════════
-   СТАРТ / РЕСТАРТ / КОНЕЦ
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ СТАРТ / РЕСТАРТ ═══════ */
 function resetGame() {
   for (let i = 0; i < COIN_MAX; i++) coinsArr[i].active = false;
   for (let t = 0; t < 3; t++)
@@ -1455,11 +1701,9 @@ function gameOver() {
 document.getElementById('btnStart').addEventListener('click', startGame);
 document.getElementById('btnRestart').addEventListener('click', startGame);
 
-/* ═══════════════════════════════════════════════════════════════
-   ЛОГИКА
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ КОЛЛИЗИЯ ═══════ */
 function onHit() {
-  if (dev.immortal) {
+  if (dev.immortal || dev.noclip) {
     for (let t = 0; t < 3; t++) {
       const p = obPools[t];
       for (let i = 0; i < OB_PER_TYPE; i++)
@@ -1467,7 +1711,7 @@ function onHit() {
     }
     return;
   }
-  if (boardActive) {
+  if (boardActive && !dev.disableShield) {
     boardActive = false;
     shieldBuffTime = 0;
     shieldMesh.visible = false;
@@ -1488,7 +1732,59 @@ function onHit() {
   gameOver();
 }
 
+/* ═══════ АВТОПИЛОТ ═══════ */
+let autoplayCooldown = 0;
+function updateAutoplay(dt) {
+  autoplayCooldown -= dt;
+  if (autoplayCooldown > 0) return;
+  autoplayCooldown = 0.08;
+
+  // Ищем ближайшее препятствие в полосе игрока
+  let danger = null;
+  let dangerZ = -999;
+  for (let t = 0; t < 3; t++) {
+    const pool = obPools[t];
+    for (let i = 0; i < OB_PER_TYPE; i++) {
+      const o = pool[i];
+      if (!o.active) continue;
+      if (o.lane !== player.lane) continue;
+      if (o.z < -18 || o.z > 2) continue;
+      if (o.z > dangerZ) { dangerZ = o.z; danger = { type: t, z: o.z }; }
+    }
+  }
+
+  if (danger && danger.z > -12) {
+    const t = danger.type;
+    if (t === 2) {
+      // Высокое — уклоняемся в сторону
+      const leftOK = player.lane > 0 && !laneBlocked(player.lane - 1, danger.z);
+      const rightOK = player.lane < 2 && !laneBlocked(player.lane + 1, danger.z);
+      if (leftOK) tryLane(-1);
+      else if (rightOK) tryLane(1);
+    } else if (t === 1) {
+      // Низкое — прыжок
+      if (player.onGround) tryJump();
+    } else if (t === 0) {
+      // Потолочное — перекат
+      if (player.onGround) tryRoll();
+    }
+  }
+}
+
+function laneBlocked(lane, z) {
+  for (let t = 0; t < 3; t++) {
+    const pool = obPools[t];
+    for (let i = 0; i < OB_PER_TYPE; i++) {
+      const o = pool[i];
+      if (o.active && o.lane === lane && Math.abs(o.z - z) < 3) return true;
+    }
+  }
+  return false;
+}
+
+/* ═══════ ГЛАВНЫЙ UPDATE ═══════ */
 function update(dt) {
+  // Dev-флаги
   if (dev.infiniteBuffs.magnet) magnetTimer = 999;
   if (dev.infiniteBuffs.x2) x2Timer = 999;
   if (dev.infiniteBuffs.board) { boardActive = true; shieldBuffTime = 0; }
@@ -1501,6 +1797,8 @@ function update(dt) {
       if (!dev.infiniteBuffs.board) boardActive = false;
     }
   }
+
+  if (dev.autoplay) updateAutoplay(dt);
 
   speed = Math.min(BASE_SPEED + distance * 0.004, MAX_SPEED) * dev.speedMultiplier;
   const move = speed * dt;
@@ -1532,6 +1830,7 @@ function update(dt) {
   const pBottom = player.y;
   const pCenterY = player.y + player.h * 0.5;
 
+  // Препятствия
   for (let t = 0; t < 3; t++) {
     const def  = OB_DEF[t];
     const pool = obPools[t];
@@ -1540,6 +1839,7 @@ function update(dt) {
       if (!o.active) continue;
       o.z += move;
       if (o.z > DESPAWN_Z) { o.active = false; continue; }
+      if (dev.noclip || dev.immortal) continue;
       if (o.z < -1.0 || o.z > 1.0) continue;
       if (Math.abs(o.x - player.x) > 1.15) continue;
 
@@ -1552,6 +1852,7 @@ function update(dt) {
     }
   }
 
+  // Монеты
   const magnetOn = magnetTimer > 0;
   for (let i = 0; i < COIN_MAX; i++) {
     const c = coinsArr[i];
@@ -1565,7 +1866,7 @@ function update(dt) {
       const dy = pCenterY - c.y;
       const dz = -c.z;
       const d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 < 110) {
+      if (d2 < dev.magnetR2) {
         const inv = 1 / Math.sqrt(d2 + 0.0001);
         const pull = 62 * dt;
         c.x += dx * inv * pull;
@@ -1574,7 +1875,8 @@ function update(dt) {
       }
     }
 
-    if (c.z > -1.25 && c.z < 1.25 &&
+    if (!dev.disableCoins &&
+        c.z > -1.25 && c.z < 1.25 &&
         Math.abs(c.x - player.x) < 1.05 &&
         Math.abs(c.y - pCenterY) < 1.15) {
       c.active = false;
@@ -1587,6 +1889,7 @@ function update(dt) {
     }
   }
 
+  // Бонусы
   for (let i = 0; i < PU_MAX; i++) {
     const u = puArr[i];
     if (!u.active) continue;
@@ -1605,6 +1908,7 @@ function update(dt) {
     }
   }
 
+  // Спавн
   spawnAccum += move;
   if (spawnAccum >= nextGap) {
     spawnAccum = 0;
@@ -1612,12 +1916,28 @@ function update(dt) {
     nextGap = len + 2 + speed * 0.03;
   }
 
+  // Визуал игрока
   const sx = 1 + (1 - player.h / STAND_H) * 0.45;
   playerGroup.position.set(player.x, player.y + player.h * 0.5, 0);
   playerGroup.scale.set(sx, player.h, sx);
 
-  shieldMesh.visible = boardActive;
-  if (boardActive) {
+  // След
+  if (dev.trail) {
+    for (let i = TRAIL_LEN - 1; i > 0; i--) {
+      trailPos[i].x = trailPos[i-1].x;
+      trailPos[i].y = trailPos[i-1].y;
+      trailPos[i].sx = trailPos[i-1].sx;
+      trailPos[i].sy = trailPos[i-1].sy;
+    }
+    trailPos[0].x = player.x;
+    trailPos[0].y = player.y + player.h * 0.5;
+    trailPos[0].sx = sx;
+    trailPos[0].sy = player.h;
+  }
+
+  // Щит
+  shieldMesh.visible = boardActive && !dev.disableShield;
+  if (shieldMesh.visible) {
     const t = performance.now() * 0.001;
     shieldMesh.position.set(player.x, player.y + player.h * 0.5, 0);
     shieldMesh.rotation.y = t * 0.6;
@@ -1630,12 +1950,11 @@ function update(dt) {
   updateHUD(dt);
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   РЕНДЕР ИНСТАНСОВ
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ RENDER ИНСТАНСОВ ═══════ */
 const _m4 = new THREE.Matrix4();
 
 function renderInstances() {
+  // Пикапы
   let n = 0;
   for (let i = 0; i < COIN_MAX; i++) {
     const c = coinsArr[i];
@@ -1643,7 +1962,7 @@ function renderInstances() {
     _m4.makeRotationY(c.rot);
     _m4.setPosition(c.x, c.y, c.z);
     pickupMesh.setMatrixAt(n, _m4);
-    pickupMesh.setColorAt(n, COIN_COLOR);
+    pickupMesh.setColorAt(n, dev.coinColor);
     instShapeIdAttr.array[n] = 0;
     n++;
   }
@@ -1664,6 +1983,7 @@ function renderInstances() {
     instShapeIdAttr.needsUpdate = true;
   }
 
+  // Препятствия
   let k = 0;
   for (let t = 0; t < 3; t++) {
     const def  = OB_DEF[t];
@@ -1683,13 +2003,29 @@ function renderInstances() {
     obMesh.instanceMatrix.needsUpdate = true;
     obMesh.instanceColor.needsUpdate = true;
   }
+
+  // След
+  if (dev.trail && trailMesh.visible) {
+    for (let i = 0; i < TRAIL_LEN; i++) {
+      const p = trailPos[i];
+      const age = i / TRAIL_LEN;
+      _m4.makeScale(p.sx * (1 - age * 0.5), p.sy * (1 - age * 0.5), 1);
+      _m4.setPosition(p.x, p.y, 0);
+      trailMesh.setMatrixAt(i, _m4);
+      _trailColor.setRGB(0.0, 0.9 * (1 - age), 1.0 * (1 - age));
+      trailMesh.setColorAt(i, _trailColor);
+    }
+    trailMesh.instanceMatrix.needsUpdate = true;
+    trailMesh.instanceColor.needsUpdate = true;
+  }
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   ГЛАВНЫЙ ЦИКЛ
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ ГЛАВНЫЙ ЦИКЛ ═══════ */
 let lastTime = performance.now();
+let loopDtAvg = 1 / 60;
 const MAX_DT = 1 / 30;
+
+let fpsAccum = 0, fpsFrames = 0;
 
 function loop(now) {
   requestAnimationFrame(loop);
@@ -1699,8 +2035,22 @@ function loop(now) {
   if (dt > MAX_DT) dt = MAX_DT;
   if (dt < 0) dt = 0;
 
+  loopDtAvg = loopDtAvg * 0.9 + dt * 0.1;
+
+  if (dev.showFps) {
+    fpsAccum += dt;
+    fpsFrames++;
+    if (fpsAccum >= 0.5) {
+      elFps.textContent = Math.round(fpsFrames / fpsAccum) + ' FPS';
+      fpsAccum = 0;
+      fpsFrames = 0;
+    }
+  }
+
+  const scaledDt = dt * dev.timeScale;
+
   if (gameState === 'play') {
-    update(dt);
+    update(scaledDt);
   } else if (gameState === 'menu') {
     groundMat.uniforms.uScroll.value += dt * 9;
     playerGroup.position.set(player.x, player.y + player.h * 0.5, 0);
@@ -1708,16 +2058,14 @@ function loop(now) {
     groundMat.uniforms.uScroll.value += dt * 1.5;
     shieldMesh.visible = false;
   } else if (gameState === 'paused') {
-    shieldMesh.visible = boardActive;
+    shieldMesh.visible = boardActive && !dev.disableShield;
   }
 
   renderInstances();
   renderer.render(scene, camera);
 }
 
-/* ═══════════════════════════════════════════════════════════════
-   RESIZE
-   ═══════════════════════════════════════════════════════════════ */
+/* ═══════ RESIZE ═══════ */
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
