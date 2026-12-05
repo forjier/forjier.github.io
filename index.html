@@ -378,7 +378,6 @@ scene.add(ground);
    ИГРОК (1 draw call — рёбра процедурные в шейдере)
    ═══════════════════════════════════════════════════════════════ */
 const playerGroup = new THREE.Group();
-
 const playerMat = new THREE.ShaderMaterial({
   vertexShader: /* glsl */`
     varying vec3 vLocalPos;
@@ -389,11 +388,10 @@ const playerMat = new THREE.ShaderMaterial({
   fragmentShader: /* glsl */`
     varying vec3 vLocalPos;
     void main(){
-      // Полуразмеры бокса (0.8, 1, 0.8) → (0.4, 0.5, 0.4)
       vec3 d = abs(abs(vLocalPos) - vec3(0.4, 0.5, 0.4));
       float m1 = min(d.x, min(d.y, d.z));
       float m3 = max(d.x, max(d.y, d.z));
-      float m2 = d.x + d.y + d.z - m1 - m3;   // средний член = расстояние до ближайшего ребра
+      float m2 = d.x + d.y + d.z - m1 - m3;
       float edge = 1.0 - smoothstep(0.0, 0.028, m2);
       vec3 col = mix(vec3(0.0, 0.898, 1.0), vec3(1.0), edge);
       gl_FragColor = vec4(col, 1.0);
@@ -866,4 +864,352 @@ function updateHUD(dt) {
   if (x2Timer > 0) {
     elX2.classList.add('on');
     elTX2.textContent = x2Timer.toFixed(1) + 'с';
-  } else elX2
+  } else elX2.classList.remove('on');
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ПАУЗА
+   ═══════════════════════════════════════════════════════════════ */
+function pauseGame() {
+  if (gameState !== 'play') return;
+  gameState = 'paused';
+  elPause.classList.remove('hide');
+  elBtnPause.style.display = 'none';
+  SFX.click();
+}
+
+function resumeGame() {
+  if (gameState !== 'paused') return;
+  gameState = 'play';
+  elPause.classList.add('hide');
+  elBtnPause.style.display = 'flex';
+  lastTime = performance.now();
+  SFX.click();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+
+function quitToMenu() {
+  if (gameState !== 'paused') return;
+  gameState = 'menu';
+  elPause.classList.add('hide');
+  elMenu.classList.remove('hide');
+  elBtnPause.style.display = 'none';
+  resetGame();
+  SFX.click();
+}
+
+elBtnPause.addEventListener('click', pauseGame);
+document.getElementById('btnResume').addEventListener('click', resumeGame);
+document.getElementById('btnQuit').addEventListener('click', quitToMenu);
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && gameState === 'play') pauseGame();
+});
+
+/* ═══════════════════════════════════════════════════════════════
+   СТАРТ / РЕСТАРТ / КОНЕЦ
+   ═══════════════════════════════════════════════════════════════ */
+function resetGame() {
+  for (let i = 0; i < COIN_MAX; i++) coinsArr[i].active = false;
+  for (let t = 0; t < 3; t++)
+    for (let i = 0; i < OB_PER_TYPE; i++) obPools[t][i].active = false;
+  for (let i = 0; i < PU_MAX; i++) puArr[i].active = false;
+
+  player.lane = 1; player.x = 0; player.y = 0; player.vy = 0;
+  player.h = STAND_H; player.onGround = true;
+  player.rolling = false; player.rollTimer = 0;
+
+  score = 0; coins = 0; distance = 0; speed = BASE_SPEED;
+  magnetTimer = 0; x2Timer = 0;
+  boardActive = false; boardCooldown = 0;
+  spawnAccum = 0; nextGap = 0; coinSoundCooldown = 0;
+  lastTapTime = 0;
+
+  groundMat.uniforms.uScroll.value = 0;
+
+  elOver.classList.add('hide');
+  shieldMesh.visible = false;
+}
+
+function startGame() {
+  ensureAudio();
+  SFX.click();
+  resetGame();
+  gameState = 'play';
+  elMenu.classList.add('hide');
+  elOver.classList.add('hide');
+  elPause.classList.add('hide');
+  elBtnPause.style.display = 'flex';
+  lastTime = performance.now();
+}
+
+function gameOver() {
+  gameState = 'over';
+  elGoScore.textContent = Math.floor(score).toLocaleString('ru-RU');
+  elGoCoins.textContent = coins + ' МОНЕТ';
+  elOver.classList.remove('hide');
+  elBtnPause.style.display = 'none';
+  elBoard.className = '';
+  elMagnet.classList.remove('on');
+  elX2.classList.remove('on');
+  shieldMesh.visible = false;
+  SFX.gameover();
+}
+
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnRestart').addEventListener('click', startGame);
+
+/* ═══════════════════════════════════════════════════════════════
+   ЛОГИКА
+   ═══════════════════════════════════════════════════════════════ */
+function onHit() {
+  if (boardActive) {
+    boardActive = false;
+    shieldMesh.visible = false;
+    elFlash.style.transition = 'none';
+    elFlash.style.opacity = '0.55';
+    requestAnimationFrame(() => {
+      elFlash.style.transition = 'opacity .45s';
+      elFlash.style.opacity = '0';
+    });
+    for (let t = 0; t < 3; t++) {
+      const p = obPools[t];
+      for (let i = 0; i < OB_PER_TYPE; i++)
+        if (p[i].active && Math.abs(p[i].z) < 2.2) p[i].active = false;
+    }
+    SFX.shield();
+    return;
+  }
+  gameOver();
+}
+
+function update(dt) {
+  speed = Math.min(BASE_SPEED + distance * 0.004, MAX_SPEED);
+  const move = speed * dt;
+  distance += move;
+  groundMat.uniforms.uScroll.value += move;
+
+  score += SCORE_PER_SEC * dt * (x2Timer > 0 ? 2 : 1);
+  if (magnetTimer > 0) magnetTimer -= dt;
+  if (x2Timer > 0)     x2Timer -= dt;
+  if (coinSoundCooldown > 0) coinSoundCooldown -= dt;
+  if (boardCooldown > 0) boardCooldown -= dt;
+
+  const targetX = LANE_X[player.lane];
+  player.x += (targetX - player.x) * (1 - Math.exp(-17 * dt));
+
+  if (!player.onGround) {
+    player.vy += GRAVITY * dt;
+    player.y  += player.vy * dt;
+    if (player.y <= 0) { player.y = 0; player.vy = 0; player.onGround = true; }
+  }
+
+  if (player.rolling) {
+    player.rollTimer -= dt;
+    if (player.rollTimer <= 0) player.rolling = false;
+  }
+  player.h = player.rolling ? ROLL_H : STAND_H;
+
+  const pTop    = player.y + player.h;
+  const pBottom = player.y;
+  const pCenterY = player.y + player.h * 0.5;
+
+  for (let t = 0; t < 3; t++) {
+    const def  = OB_DEF[t];
+    const pool = obPools[t];
+    for (let i = 0; i < OB_PER_TYPE; i++) {
+      const o = pool[i];
+      if (!o.active) continue;
+      o.z += move;
+      if (o.z > DESPAWN_Z) { o.active = false; continue; }
+      if (o.z < -1.0 || o.z > 1.0) continue;
+      if (Math.abs(o.x - player.x) > 1.15) continue;
+
+      let hit = false;
+      if (t === 0)      hit = pTop > def.yMin;
+      else if (t === 1) hit = pBottom < def.yMax;
+      else              hit = true;
+
+      if (hit) { o.active = false; onHit(); return; }
+    }
+  }
+
+  const magnetOn = magnetTimer > 0;
+  for (let i = 0; i < COIN_MAX; i++) {
+    const c = coinsArr[i];
+    if (!c.active) continue;
+    c.z += move;
+    c.rot += dt * 5.5;
+    if (c.z > DESPAWN_Z) { c.active = false; continue; }
+
+    if (magnetOn) {
+      const dx = player.x - c.x;
+      const dy = pCenterY - c.y;
+      const dz = -c.z;
+      const d2 = dx * dx + dy * dy + dz * dz;
+      if (d2 < 110) {
+        const inv = 1 / Math.sqrt(d2 + 0.0001);
+        const pull = 62 * dt;
+        c.x += dx * inv * pull;
+        c.y += dy * inv * pull;
+        c.z += dz * inv * pull;
+      }
+    }
+
+    if (c.z > -1.25 && c.z < 1.25 &&
+        Math.abs(c.x - player.x) < 1.05 &&
+        Math.abs(c.y - pCenterY) < 1.15) {
+      c.active = false;
+      coins++;
+      score += COIN_SCORE * (x2Timer > 0 ? 2 : 1);
+      if (coinSoundCooldown <= 0) {
+        SFX.coin();
+        coinSoundCooldown = 0.09;
+      }
+    }
+  }
+
+  for (let i = 0; i < PU_MAX; i++) {
+    const u = puArr[i];
+    if (!u.active) continue;
+    u.z += move;
+    u.rot += dt * 3;
+    u.y = 1.1 + Math.sin(u.rot * 2) * 0.15;
+    if (u.z > DESPAWN_Z) { u.active = false; continue; }
+
+    if (u.z > -1.4 && u.z < 1.4 &&
+        Math.abs(u.x - player.x) < 1.2 &&
+        Math.abs(u.y - pCenterY) < 1.5) {
+      u.active = false;
+      if (u.kind === 0) magnetTimer = MAGNET_TIME;
+      else              x2Timer = X2_TIME;
+      SFX.powerup();
+    }
+  }
+
+  spawnAccum += move;
+  if (spawnAccum >= nextGap) {
+    spawnAccum = 0;
+    const len = spawnPattern(SPAWN_Z);
+    nextGap = len + 2 + speed * 0.03;
+  }
+
+  const sx = 1 + (1 - player.h / STAND_H) * 0.45;
+  playerGroup.position.set(player.x, player.y + player.h * 0.5, 0);
+  playerGroup.scale.set(sx, player.h, sx);
+
+  shieldMesh.visible = boardActive;
+  if (boardActive) {
+    const t = performance.now() * 0.001;
+    shieldMesh.position.set(player.x, player.y + player.h * 0.5, 0);
+    shieldMesh.rotation.y = t * 0.6;
+    const baseScale = 0.85 + 0.15 * (player.h / STAND_H);
+    const pulse = 1 + Math.sin(t * 3) * 0.025;
+    shieldMesh.scale.setScalar(baseScale * pulse);
+    shieldMat.uniforms.uTime.value = t;
+  }
+
+  updateHUD(dt);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   РЕНДЕР ИНСТАНСОВ
+   ═══════════════════════════════════════════════════════════════ */
+const _m4 = new THREE.Matrix4();
+
+function renderInstances() {
+  // ── Пикапы (монеты + бонусы) — один InstancedMesh ──
+  let n = 0;
+  for (let i = 0; i < COIN_MAX; i++) {
+    const c = coinsArr[i];
+    if (!c.active) continue;
+    _m4.makeRotationY(c.rot);
+    _m4.setPosition(c.x, c.y, c.z);
+    pickupMesh.setMatrixAt(n, _m4);
+    pickupMesh.setColorAt(n, COIN_COLOR);
+    instShapeIdAttr.array[n] = 0;
+    n++;
+  }
+  for (let i = 0; i < PU_MAX; i++) {
+    const u = puArr[i];
+    if (!u.active) continue;
+    _m4.makeRotationY(u.rot);
+    _m4.setPosition(u.x, u.y, u.z);
+    pickupMesh.setMatrixAt(n, _m4);
+    pickupMesh.setColorAt(n, u.color);
+    instShapeIdAttr.array[n] = 1;
+    n++;
+  }
+  pickupMesh.count = n;
+  if (n) {
+    pickupMesh.instanceMatrix.needsUpdate = true;
+    pickupMesh.instanceColor.needsUpdate = true;
+    instShapeIdAttr.needsUpdate = true;
+  }
+
+  // ── Препятствия (3 типа) — один InstancedMesh ──
+  let k = 0;
+  for (let t = 0; t < 3; t++) {
+    const def  = OB_DEF[t];
+    const pool = obPools[t];
+    for (let i = 0; i < OB_PER_TYPE; i++) {
+      const o = pool[i];
+      if (!o.active) continue;
+      _m4.makeScale(def.w, def.h, def.d);
+      _m4.setPosition(o.x, def.cy, o.z);
+      obMesh.setMatrixAt(k, _m4);
+      obMesh.setColorAt(k, OB_COLORS_F[t]);
+      k++;
+    }
+  }
+  obMesh.count = k;
+  if (k) {
+    obMesh.instanceMatrix.needsUpdate = true;
+    obMesh.instanceColor.needsUpdate = true;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ГЛАВНЫЙ ЦИКЛ
+   ═══════════════════════════════════════════════════════════════ */
+let lastTime = performance.now();
+const MAX_DT = 1 / 30;
+
+function loop(now) {
+  requestAnimationFrame(loop);
+
+  let dt = (now - lastTime) / 1000;
+  lastTime = now;
+  if (dt > MAX_DT) dt = MAX_DT;
+  if (dt < 0) dt = 0;
+
+  if (gameState === 'play') {
+    update(dt);
+  } else if (gameState === 'menu') {
+    groundMat.uniforms.uScroll.value += dt * 9;
+    playerGroup.position.set(player.x, player.y + player.h * 0.5, 0);
+  } else if (gameState === 'over') {
+    groundMat.uniforms.uScroll.value += dt * 1.5;
+    shieldMesh.visible = false;
+  } else if (gameState === 'paused') {
+    shieldMesh.visible = boardActive;
+  }
+
+  renderInstances();
+  renderer.render(scene, camera);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESIZE
+   ═══════════════════════════════════════════════════════════════ */
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
