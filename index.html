@@ -3,39 +3,37 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<title>NEON RUNNER v1.12.2</title>
+<title>NEON RUNNER v1.14.1</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#05010f;
     font-family:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
-    touch-action:none}
-  #c{display:block;width:100%;height:100%;touch-action:none}
-  
-  /* HUD выше затемнения паузы */
+    touch-action:none;transition:background .3s}
+  #c{display:block;width:100%;height:100%;touch-action:none;transition:filter .2s}
   #ui{position:fixed;inset:0;pointer-events:none;padding:14px;
       display:flex;flex-direction:column;justify-content:space-between;
       text-shadow:0 0 10px currentColor,0 0 30px currentColor;
       padding-top:max(14px, env(safe-area-inset-top));
       padding-bottom:max(14px, env(safe-area-inset-bottom));
-      z-index: 11;}
-      
+      z-index: 11; transition: opacity 0.3s, visibility 0s;}
+  #ui.hide { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 0.3s, visibility 0s 0.3s; }
+  #ui.bottom { flex-direction: column-reverse; }
+  #ui.minimal { text-shadow: none; }
   #top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   #scoreBox{color:#00e5ff;font-size:clamp(22px,5vw,40px);font-weight:700;letter-spacing:2px;line-height:1}
   #scoreBox small{display:block;font-size:9px;letter-spacing:3px;opacity:.55;margin-top:4px}
   #coinBox{color:#ffd21e;font-size:clamp(16px,3.6vw,26px);font-weight:700;text-align:right;line-height:1}
   #coinBox small{display:block;font-size:9px;letter-spacing:3px;opacity:.55;margin-top:4px}
   #boardTag{color:#00ffc8;font-size:11px;letter-spacing:2px;margin-top:8px;text-align:right;
-    opacity:0;transition:opacity .2s;pointer-events:none;
-    padding:6px 10px;border-radius:6px;border:1px solid transparent}
+    opacity:0;transition:opacity .2s;pointer-events:none;padding:6px 10px;border-radius:6px;border:1px solid transparent}
   #boardTag.on{opacity:1;animation:pulse 1s infinite;border-color:#00ffc8;background:rgba(0,255,200,.1)}
   #boardTag.active{opacity:1;color:#fff;border-color:#00ffc8;background:rgba(0,255,200,.3);text-shadow:0 0 10px #00ffc8}
   #boardTag.cd{opacity:1;color:#ff2255;border-color:#ff2255;background:rgba(255,34,85,.1);text-shadow:0 0 10px #ff2255}
   @keyframes pulse{50%{opacity:.35}}
   .cheat-badge{display:none;margin-top:6px;color:#ff2255;font-size:10px;letter-spacing:2px;
     font-weight:700;text-shadow:0 0 8px #ff2255;padding:4px 8px;border-radius:4px;
-    border:1px solid #ff2255;background:rgba(255,34,85,.12);
-    animation:pulse 1.2s infinite;width:fit-content}
+    border:1px solid #ff2255;background:rgba(255,34,85,.12);animation:pulse 1.2s infinite;width:fit-content}
   .cheat-badge.on{display:block}
   #bottom{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
   .buff{font-size:11px;letter-spacing:2px;padding:6px 10px;border-radius:6px;
@@ -44,66 +42,49 @@
   .buff.on{opacity:1;transform:none}
   #bMagnet{color:#ff2fb0}
   #bX2{color:#ffd21e}
+  .hide-score #scoreBox{display:none}
+  .hide-coins #coinBox{display:none}
+  .hide-buffs #bottom{display:none}
   #flash{position:fixed;inset:0;pointer-events:none;background:#00ffc8;opacity:0;
     mix-blend-mode:screen;transition:opacity .35s; z-index: 30;}
+  #vignette{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;z-index:5;
+    background:radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,0.85) 100%)}
+  #scanlines{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s;z-index:6;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,0.35) 0px, rgba(0,0,0,0.35) 1px, transparent 1px, transparent 3px)}
   #fpsDisplay{position:fixed;bottom:max(14px, env(safe-area-inset-bottom));left:50%;
     transform:translateX(-50%);color:#00ffc8;font-size:10px;letter-spacing:2px;
-    opacity:.65;pointer-events:none;display:none;
-    text-shadow:0 0 8px currentColor;padding:4px 10px;border-radius:4px;
+    opacity:.65;pointer-events:none;display:none;text-shadow:0 0 8px currentColor;padding:4px 10px;border-radius:4px;
     background:rgba(0,0,0,.4); z-index: 11;}
   #btnPause{position:fixed;top:max(14px, env(safe-area-inset-top));left:50%;transform:translateX(-50%);
-    width:44px;height:44px;border-radius:50%;
-    background:rgba(0,229,255,.08);border:1px solid #00e5ff;color:#00e5ff;
+    width:44px;height:44px;border-radius:50%;background:rgba(0,229,255,.08);border:1px solid #00e5ff;color:#00e5ff;
     font-size:18px;font-family:inherit;cursor:pointer;z-index:12;
     display:none;align-items:center;justify-content:center;
-    box-shadow:0 0 12px rgba(0,229,255,.4),inset 0 0 10px rgba(0,229,255,.1);
-    transition:all .15s;-webkit-tap-highlight-color:transparent}
+    box-shadow:0 0 12px rgba(0,229,255,.4),inset 0 0 10px rgba(0,229,255,.1);transition:all .15s;-webkit-tap-highlight-color:transparent}
   #btnPause:hover{background:rgba(0,229,255,.2);box-shadow:0 0 24px rgba(0,229,255,.8)}
   #btnPause:active{transform:translateX(-50%) scale(.94)}
-  
-  /* FIX: Все кнопки консоли в правом нижнем углу */
   #btnDevFloat, #devTrigger, #devTriggerMenu {
-    position: fixed;
-    bottom: max(14px, env(safe-area-inset-bottom));
-    right: max(14px, env(safe-area-inset-right));
-    width: 40px; height: 40px; border-radius: 50%;
-    background: rgba(0, 255, 200, .1); border: 1px solid #00ffc8; color: #00ffc8;
-    font-size: 15px; font-family: inherit; cursor: pointer;
-    display: flex; align-items: center; justify-content: center;
+    position: fixed;bottom: max(14px, env(safe-area-inset-bottom));right: max(14px, env(safe-area-inset-right));
+    width: 40px; height: 40px; border-radius: 50%;background: rgba(0, 255, 200, .1); border: 1px solid #00ffc8; color: #00ffc8;
+    font-size: 15px; font-family: inherit; cursor: pointer;display: flex; align-items: center; justify-content: center;
     box-shadow: 0 0 12px rgba(0, 255, 200, .4), inset 0 0 10px rgba(0, 255, 200, .1);
-    transition: all .15s; pointer-events: auto; -webkit-tap-highlight-color: transparent;
-    opacity: .75; z-index: 12;
-  }
-  #btnDevFloat:hover, #devTrigger:hover, #devTriggerMenu:hover {
-    opacity: 1; box-shadow: 0 0 20px rgba(0, 255, 200, .8);
-  }
-  #btnDevFloat:active, #devTrigger:active, #devTriggerMenu:active {
-    transform: scale(.9);
-  }
-  #btnDevFloat { display: none; } /* Управляется через JS */
-
-  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;
-    align-items:center;justify-content:flex-start;
-    padding:20px;text-align:center;
-    overflow-y:auto;-webkit-overflow-scrolling:touch;
+    transition: all .15s; pointer-events: auto; -webkit-tap-highlight-color: transparent;opacity: .75; z-index: 12;}
+  #btnDevFloat:hover, #devTrigger:hover, #devTriggerMenu:hover {opacity: 1; box-shadow: 0 0 20px rgba(0, 255, 200, .8)}
+  #btnDevFloat:active, #devTrigger:active, #devTriggerMenu:active {transform: scale(.9)}
+  #btnDevFloat { display: none; }
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    padding:20px;text-align:center;overflow-y:auto;-webkit-overflow-scrolling:touch;
     background:rgba(5,1,15,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    z-index:10;padding-bottom:max(20px, env(safe-area-inset-bottom));
-    opacity:1;visibility:visible;transition:opacity .3s, visibility 0s;}
-  .overlay.hide{opacity:0;pointer-events:none;visibility:hidden;
-    transition:opacity .3s, visibility 0s .3s;}
-  .overlay.hide *{pointer-events:none !important;}
-  #settings, #records { z-index: 15; }
-  #devPass, #devConsole { z-index: 20; }
-  #cheatWarn { z-index: 25; }
-  
+    z-index:10;padding-bottom:max(20px, env(safe-area-inset-bottom));opacity:1;visibility:visible;transition:opacity .3s, visibility 0s;}
+  .overlay.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .3s, visibility 0s .3s}
+  .overlay.hide *{pointer-events:none !important}
+  #settings, #records { z-index: 15 }
+  #devPass, #devConsole { z-index: 20 }
+  #cheatWarn { z-index: 25 }
   .menu-card{background:rgba(15,5,30,0.6);border:1px solid rgba(0,229,255,0.25);
-    border-radius:24px;padding:26px 20px; /* Вернули нормальные отступы */
-    box-shadow:0 10px 40px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,229,255,0.05);
-    display:flex;flex-direction:column;align-items:center;gap:16px;
-    max-width:420px;width:100%;position:relative;
-    margin:auto 0;flex-shrink:0;}
-  h1{font-size:clamp(26px,8vw,44px);letter-spacing:4px;font-weight:800;
-     color:#00e5ff;text-shadow:0 0 12px #00e5ff,0 0 46px #0088ff;line-height:1.1;white-space:nowrap}
+    border-radius:24px;padding:26px 20px;box-shadow:0 10px 40px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,229,255,0.05);
+    display:flex;flex-direction:column;align-items:center;gap:16px;max-width:420px;width:100%;position:relative;margin:auto 0;flex-shrink:0}
+  h1{font-size:clamp(26px,8vw,44px);letter-spacing:4px;font-weight:800;color:#00e5ff;
+     text-shadow:0 0 12px #00e5ff,0 0 46px #0088ff;line-height:1.1;white-space:nowrap}
   h1 span{color:#ff2fb0;text-shadow:0 0 12px #ff2fb0,0 0 46px #a0006e}
   .sub{font-size:11px;letter-spacing:4px;color:#7a5cff;opacity:.8}
   .controls-section{display:flex;flex-direction:column;gap:14px;width:100%;margin:8px 0}
@@ -111,105 +92,75 @@
   .ctrl-title{font-size:10px;letter-spacing:2px;color:#00e5ff;opacity:.7;margin-bottom:4px}
   .keys{font-size:11px;line-height:1.6;color:#b9a8ff;letter-spacing:1px}
   .keys b{color:#fff;font-weight:700}
-  .big{font-size:clamp(32px,10vw,64px);color:#ffd21e;font-weight:800;
-       text-shadow:0 0 14px #ffd21e,0 0 40px #a06a00;line-height:1}
+  .big{font-size:clamp(32px,10vw,64px);color:#ffd21e;font-weight:800;text-shadow:0 0 14px #ffd21e,0 0 40px #a06a00;line-height:1}
   .btn-group{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:8px}
   .btn-row{display:flex;gap:10px;width:100%}
   .btn-row button{flex:1}
-  button.main{pointer-events:auto;cursor:pointer;font-family:inherit;font-weight:700;
-    letter-spacing:2px;font-size:14px;padding:16px 20px;border-radius:16px;
-    color:#05010f;background:linear-gradient(90deg,#00e5ff,#7a5cff);
-    border:none;box-shadow:0 0 20px rgba(0,229,255,.4);width:100%;
-    transition:transform .12s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
+  button.main{pointer-events:auto;cursor:pointer;font-family:inherit;font-weight:700;letter-spacing:2px;font-size:14px;
+    padding:16px 20px;border-radius:16px;color:#05010f;background:linear-gradient(90deg,#00e5ff,#7a5cff);
+    border:none;box-shadow:0 0 20px rgba(0,229,255,.4);width:100%;transition:transform .12s,box-shadow .2s;-webkit-tap-highlight-color:transparent}
   button.main:active{transform:scale(.97)}
   button.secondary{background:transparent;border:1px solid rgba(122,92,255,.6);color:#b9a8ff;box-shadow:none}
   button.secondary:active{background:rgba(122,92,255,.15)}
-  .vol-control{display:flex;flex-direction:column;gap:8px;align-items:center;
-    pointer-events:auto;color:#00e5ff;font-size:11px;letter-spacing:3px;width:100%}
-  .vol-control input[type=range]{width:100%;height:6px;
-    -webkit-appearance:none;appearance:none;outline:none;border-radius:3px;
-    background:linear-gradient(90deg,#00e5ff 0%,#7a5cff 100%);
-    box-shadow:0 0 10px rgba(0,229,255,.4);cursor:pointer}
-  .vol-control input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;
-    width:24px;height:24px;border-radius:50%;background:#00e5ff;
-    box-shadow:0 0 14px #00e5ff;border:3px solid #fff;cursor:pointer}
-  .vol-control input[type=range]::-moz-range-thumb{width:20px;height:20px;
-    border-radius:50%;background:#00e5ff;box-shadow:0 0 14px #00e5ff;
-    border:3px solid #fff;cursor:pointer}
+  .vol-control{display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:auto;color:#00e5ff;font-size:11px;letter-spacing:3px;width:100%}
+  .vol-control input[type=range]{width:100%;height:6px;-webkit-appearance:none;appearance:none;outline:none;border-radius:3px;
+    background:linear-gradient(90deg,#00e5ff 0%,#7a5cff 100%);box-shadow:0 0 10px rgba(0,229,255,.4);cursor:pointer}
+  .vol-control input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;
+    background:#00e5ff;box-shadow:0 0 14px #00e5ff;border:3px solid #fff;cursor:pointer}
   .vol-val{color:#ffd21e;font-weight:700;font-size:14px;letter-spacing:1px}
-  
-  /* Вернули версию на стандартное место */
-  .ver{position:absolute;bottom:16px;left:0;right:0;text-align:center;
-    font-size:10px;letter-spacing:3px;color:#7a5cff;opacity:.5;pointer-events:none}
-    
-  #menuDevHint{display:none;font-size:9px;color:#7a5cff;opacity:.55;
-    letter-spacing:2px;margin-top:2px;text-shadow:none}
+  .ver{text-align:center;font-size:10px;letter-spacing:3px;color:#7a5cff;opacity:.5;pointer-events:none;width:100%;margin-top:8px;flex-shrink:0}
+  #menuDevHint{display:none;font-size:9px;color:#7a5cff;opacity:.55;letter-spacing:2px;margin-top:2px;text-shadow:none}
   #menuDevHint b{color:#00ffc8;text-shadow:0 0 6px #00ffc8}
-
   .pass-wrap{position:relative;width:100%;pointer-events:auto}
-  .pass-wrap #passInput{background:rgba(0,0,0,.6);border:1px solid #7a5cff;border-radius:6px;
-    color:#00ffc8;padding:12px 46px 12px 14px;font-family:inherit;font-size:16px;outline:none;
-    width:100%;text-align:center;letter-spacing:4px;transition:border-color .2s,box-shadow .2s}
+  .pass-wrap #passInput{background:rgba(0,0,0,.6);border:1px solid #7a5cff;border-radius:6px;color:#00ffc8;
+    padding:12px 46px 12px 14px;font-family:inherit;font-size:16px;outline:none;width:100%;text-align:center;letter-spacing:4px;transition:border-color .2s,box-shadow .2s}
   .pass-wrap #passInput:focus{border-color:#00ffc8;box-shadow:0 0 12px rgba(0,255,200,.3)}
-  #passToggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);
-    background:none;border:none;cursor:pointer;font-size:18px;padding:4px 6px;
-    color:#7a5cff;pointer-events:auto;line-height:1;transition:color .15s,transform .15s;
-    -webkit-tap-highlight-color:transparent}
+  #passToggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;
+    font-size:18px;padding:4px 6px;color:#7a5cff;pointer-events:auto;line-height:1;transition:color .15s}
   #passToggle:hover{color:#00ffc8}
   .dev-window{background:rgba(5,1,15,.97);border:1px solid #00ffc8;border-radius:12px;
     box-shadow:0 0 32px rgba(0,255,200,.35),inset 0 0 16px rgba(0,255,200,.05);
-    padding:16px;width:100%;max-width:540px;display:flex;flex-direction:column;gap:10px;
-    pointer-events:auto}
+    padding:16px;width:100%;max-width:540px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
   .dev-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .dev-header h2{color:#00ffc8;font-size:13px;letter-spacing:4px;font-weight:700;text-shadow:0 0 10px #00ffc8}
   .dev-header h2 span{color:#ffd21e;font-size:10px;letter-spacing:2px;opacity:.8;margin-left:6px}
-  #devHelp{width:24px;height:24px;border-radius:50%;background:rgba(0,255,200,.1);
-    border:1px solid #00ffc8;color:#00ffc8;font-family:inherit;font-weight:700;
-    font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;
-    transition:all .15s;pointer-events:auto;-webkit-tap-highlight-color:transparent;
-    line-height:1;padding:0}
+  #devHelp{width:24px;height:24px;border-radius:50%;background:rgba(0,255,200,.1);border:1px solid #00ffc8;color:#00ffc8;
+    font-family:inherit;font-weight:700;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all .15s;pointer-events:auto;line-height:1;padding:0}
   #devHelp:hover{background:rgba(0,255,200,.25);box-shadow:0 0 12px rgba(0,255,200,.5)}
-  #devLog{height:220px;overflow-y:auto;background:rgba(0,0,0,.55);padding:10px;
-    border-radius:6px;font-size:11px;line-height:1.55;color:#b9a8ff;
-    white-space:pre-wrap;word-break:break-word;text-align:left;
-    font-family:inherit;border:1px solid rgba(0,255,200,.15)}
+  #devLog{height:220px;overflow-y:auto;background:rgba(0,0,0,.55);padding:10px;border-radius:6px;font-size:11px;
+    line-height:1.55;color:#b9a8ff;white-space:pre-wrap;word-break:break-word;text-align:left;font-family:inherit;border:1px solid rgba(0,255,200,.15)}
   #devLog .ok{color:#00ffc8}
   #devLog .err{color:#ff2255}
   #devLog .cmd{color:#ffd21e;font-weight:700;margin-top:4px}
   #devLog .info{color:#7a5cff}
   #devLog .arg{color:#ff2fb0}
+  #devLog .forever{color:#00ffc8;font-style:italic}
   #devLog::-webkit-scrollbar{width:6px}
   #devLog::-webkit-scrollbar-thumb{background:#00ffc8;border-radius:3px}
-  #devInput{background:rgba(0,0,0,.6);border:1px solid #7a5cff;border-radius:6px;
-    color:#00ffc8;padding:10px 12px;font-family:inherit;font-size:13px;
-    outline:none;pointer-events:auto;transition:border-color .2s,box-shadow .2s}
+  #devInput{background:rgba(0,0,0,.6);border:1px solid #7a5cff;border-radius:6px;color:#00ffc8;padding:10px 12px;
+    font-family:inherit;font-size:13px;outline:none;pointer-events:auto;transition:border-color .2s,box-shadow .2s}
   #devInput:focus{border-color:#00ffc8;box-shadow:0 0 12px rgba(0,255,200,.3)}
-  #devHints{display:flex;flex-direction:column;gap:3px;max-height:170px;overflow-y:auto;
-    background:rgba(0,0,0,.4);border:1px solid rgba(0,255,200,.12);border-radius:6px;
-    padding:5px;font-size:11px;line-height:1.5;pointer-events:auto}
+  #devHints{display:flex;flex-direction:column;gap:3px;max-height:170px;overflow-y:auto;background:rgba(0,0,0,.4);
+    border:1px solid rgba(0,255,200,.12);border-radius:6px;padding:5px;font-size:11px;line-height:1.5;pointer-events:auto}
   #devHints:empty{display:none}
   #devHints::-webkit-scrollbar{width:5px}
   #devHints::-webkit-scrollbar-thumb{background:rgba(0,255,200,.4);border-radius:3px}
-  .dev-hint{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
-    padding:5px 8px;border-radius:4px;cursor:pointer;transition:background .12s;
-    text-align:left;-webkit-tap-highlight-color:transparent}
+  .dev-hint{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 8px;border-radius:4px;
+    cursor:pointer;transition:background .12s;text-align:left;-webkit-tap-highlight-color:transparent}
   .dev-hint:hover{background:rgba(0,255,200,.12)}
   .dev-hint b{color:#ffd21e;font-weight:700;white-space:nowrap}
   .dev-hint b i{color:#ff2fb0;font-style:normal;font-weight:700;opacity:.95}
   .dev-hint span{color:#7a5cff;font-size:10px;opacity:.85;text-align:right;flex:1 1 auto}
   .dev-hint.none{justify-content:center;color:#7a5cff;opacity:.6;cursor:default;font-style:italic}
   .dev-hint.none:hover{background:transparent}
-  .set-row{display:flex;justify-content:space-between;align-items:center;gap:10px;
-    width:100%;color:#00e5ff;font-size:12px;letter-spacing:1px;pointer-events:auto;
-    padding:8px 12px;background:rgba(255,255,255,.03);border-radius:8px}
+  .set-row{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;color:#00e5ff;font-size:12px;
+    letter-spacing:1px;pointer-events:auto;padding:8px 12px;background:rgba(255,255,255,.03);border-radius:8px}
   .set-row input[type=checkbox]{width:20px;height:20px;pointer-events:auto;cursor:pointer;accent-color:#00e5ff}
-  .set-row input[type=text]{background:rgba(0,0,0,.5);border:1px solid #7a5cff;
-    color:#00ffc8;padding:6px 10px;border-radius:6px;font-family:inherit;font-size:12px;
-    pointer-events:auto;width:120px;outline:none;letter-spacing:1px}
-  .set-row input[type=text]:focus{border-color:#00ffc8}
-  .rec-item{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;
-    background:rgba(255,255,255,.03);border-radius:6px;font-size:12px;width:100%;
-    color:#b9a8ff;text-align:left}
+  .set-row input[type=text]{background:rgba(0,0,0,.5);border:1px solid #7a5cff;color:#00ffc8;padding:6px 10px;
+    border-radius:6px;font-family:inherit;font-size:12px;pointer-events:auto;width:120px;outline:none;letter-spacing:1px}
+  .rec-item{display:flex;justify-content:space-between;gap:8px;padding:8px 12px;background:rgba(255,255,255,.03);
+    border-radius:6px;font-size:12px;width:100%;color:#b9a8ff;text-align:left}
   .rec-item.top1{border:1px solid #ffd21e;box-shadow:0 0 10px rgba(255,210,30,.3);background:rgba(255,210,30,.06)}
   .rec-item.top2{border:1px solid rgba(192,192,192,.5)}
   .rec-item.top3{border:1px solid rgba(205,127,50,.5)}
@@ -218,16 +169,19 @@
   .rec-item .sc{color:#fff;font-weight:700}
   .rec-item .dt{color:#7a5cff;font-size:10px;min-width:60px;text-align:right}
   .rec-empty{text-align:center;color:#7a5cff;opacity:.7;font-style:italic;padding:14px}
-  #goRecordWarn{display:none;color:#ff2255;font-size:11px;letter-spacing:2px;
-    background:rgba(255,34,85,.12);border:1px solid #ff2255;padding:6px 12px;
-    border-radius:6px;margin-top:6px}
+  #goRecordWarn{display:none;color:#ff2255;font-size:11px;letter-spacing:2px;background:rgba(255,34,85,.12);
+    border:1px solid #ff2255;padding:6px 12px;border-radius:6px;margin-top:6px}
   #goRecordWarn.on{display:inline-block;animation:pulse 1s infinite}
-  #goRecordNew{display:none;color:#ffd21e;font-size:11px;letter-spacing:2px;
-    background:rgba(255,210,30,.12);border:1px solid #ffd21e;padding:6px 12px;
-    border-radius:6px;margin-top:6px}
+  #goRecordNew{display:none;color:#ffd21e;font-size:11px;letter-spacing:2px;background:rgba(255,210,30,.12);
+    border:1px solid #ffd21e;padding:6px 12px;border-radius:6px;margin-top:6px}
   #goRecordNew.on{display:inline-block}
   #goRecordsList{display:flex;flex-direction:column;gap:4px;width:100%;max-height:160px;overflow-y:auto;margin-top:8px}
-  
+  body.theme-minimal { background: #0a0a10; }
+  body.theme-minimal .menu-card { background: rgba(10,10,20,.9); border-color: #333; box-shadow: none; }
+  body.theme-minimal h1 { text-shadow: none; color:#fff; }
+  body.theme-minimal h1 span { text-shadow: none; color:#aaa; }
+  body.theme-minimal button.main { background: #fff; color: #000; box-shadow: none; }
+  body.theme-dark { background: #000; }
   @media (max-height: 500px) {
     .overlay{padding:10px;padding-bottom:max(10px, env(safe-area-inset-bottom))}
     .menu-card{padding:14px 14px 18px;gap:8px;border-radius:16px;max-width:520px}
@@ -240,14 +194,9 @@
     .btn-group{gap:6px;margin-top:4px}
     button.main{padding:10px 14px;font-size:12px;border-radius:12px}
     .vol-control{gap:6px}
-    .vol-control input[type=range]{height:5px}
     .big{font-size:clamp(28px,8vw,48px)}
-    .ver{bottom:8px}
-    #btnDevFloat, #devTrigger, #devTriggerMenu {
-      width: 36px; height: 36px; font-size: 14px;
-      bottom: max(10px, env(safe-area-inset-bottom));
-      right: max(10px, env(safe-area-inset-right));
-    }
+    .ver{margin-top:4px}
+    #btnDevFloat, #devTrigger, #devTriggerMenu {width: 36px; height: 36px; font-size: 14px;bottom: max(10px, env(safe-area-inset-bottom));right: max(10px, env(safe-area-inset-right))}
     .dev-window{padding:12px;gap:8px}
     #devLog{height:140px}
     #devHints{max-height:110px}
@@ -256,11 +205,13 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="scanlines"></div>
 <div id="flash"></div>
 <div id="fpsDisplay">60 FPS</div>
 <button id="btnPause" title="Пауза (P / Esc)">⏸</button>
 
-<div id="ui">
+<div id="ui" class="hide">
   <div id="top">
     <div>
       <div id="scoreBox"><span id="score">0</span><small id="lblScore">ОЧКИ</small></div>
@@ -280,26 +231,14 @@
 <div class="overlay" id="menu">
   <div class="menu-card">
     <h1>NEON<span>RUNNER</span></h1>
-    <div class="sub">БЕСКОНЕЧНЫЙ ЗАБЕГ</div>
+    <div class="sub" id="menuSub">БЕСКОНЕЧНЫЙ ЗАБЕГ</div>
     <div class="controls-section">
-      <div class="control-group">
-        <div class="ctrl-title">💻 ПК</div>
-        <div class="keys">
-          <div><b>← →</b> / <b>A D</b> — полоса</div>
-          <div><b>↑ / W / Space</b> — прыжок</div>
-          <div><b>↓ / S</b> — перекат</div>
-          <div><b>B</b> — щит · <b>P / Esc</b> — пауза</div>
-        </div>
-      </div>
-      <div class="control-group">
-        <div class="ctrl-title">📱 ТЕЛЕФОН</div>
-        <div class="keys">
-          <div><b>Свайп ← →</b> — полоса</div>
-          <div><b>Тап / Свайп ↑</b> — прыжок</div>
-          <div><b>Свайп ↓</b> — перекат</div>
-          <div><b>Двойной тап</b> — щит</div>
-        </div>
-      </div>
+      <div class="control-group"><div class="ctrl-title">💻 ПК</div><div class="keys">
+        <div><b>← →</b> / <b>A D</b> — полоса</div><div><b>↑ / W / Space</b> — прыжок</div>
+        <div><b>↓ / S</b> — перекат</div><div><b>B</b> — щит · <b>P / Esc</b> — пауза</div></div></div>
+      <div class="control-group"><div class="ctrl-title">📱 ТЕЛЕФОН</div><div class="keys">
+        <div><b>Свайп ← →</b> — полоса</div><div><b>Тап / Свайп ↑</b> — прыжок</div>
+        <div><b>Свайп ↓</b> — перекат</div><div><b>Двойной тап</b> — щит</div></div></div>
     </div>
     <div class="btn-group">
       <button class="main" id="btnStart">ИГРАТЬ</button>
@@ -316,10 +255,7 @@
 <div class="overlay hide" id="pause">
   <div class="menu-card">
     <h1>ПАУЗА</h1>
-    <div class="vol-control">
-      <label>ГРОМКОСТЬ <span class="vol-val" id="volVal">70%</span></label>
-      <input type="range" id="vol" min="0" max="100" value="70">
-    </div>
+    <div class="vol-control"><label>ГРОМКОСТЬ <span class="vol-val" id="volVal">70%</span></label><input type="range" id="vol" min="0" max="100" value="70"></div>
     <div class="btn-group">
       <button class="main" id="btnResume">ПРОДОЛЖИТЬ</button>
       <button class="main secondary" id="btnQuit">В МЕНЮ</button>
@@ -338,6 +274,7 @@
     <div id="goRecordsList"></div>
     <div class="btn-group">
       <button class="main" id="btnRestart">ЕЩЁ РАЗ</button>
+      <button class="main secondary" id="btnShare">📋 СКОПИРОВАТЬ РЕЗУЛЬТАТ</button>
     </div>
   </div>
 </div>
@@ -345,25 +282,11 @@
 <div class="overlay hide" id="settings">
   <div class="menu-card" style="max-width:380px">
     <h1 style="font-size:22px">⚙ НАСТРОЙКИ</h1>
-    <div class="vol-control">
-      <label>ГРОМКОСТЬ <span class="vol-val" id="volVal2">70%</span></label>
-      <input type="range" id="vol2" min="0" max="100" value="70">
-    </div>
-    <div class="set-row">
-      <span>🎵 МУЗЫКА</span>
-      <input type="checkbox" id="setMusic" checked/>
-    </div>
-    <div class="set-row">
-      <span>📊 FPS</span>
-      <input type="checkbox" id="setFps"/>
-    </div>
-    <div class="set-row">
-      <span>ИМЯ</span>
-      <input type="text" id="setName" maxlength="16" placeholder="Player"/>
-    </div>
-    <div class="btn-group">
-      <button class="main" id="settingsClose">ГОТОВО</button>
-    </div>
+    <div class="vol-control"><label>ГРОМКОСТЬ <span class="vol-val" id="volVal2">70%</span></label><input type="range" id="vol2" min="0" max="100" value="70"></div>
+    <div class="set-row"><span>🎵 МУЗЫКА</span><input type="checkbox" id="setMusic" checked/></div>
+    <div class="set-row"><span>📊 FPS</span><input type="checkbox" id="setFps"/></div>
+    <div class="set-row"><span>ИМЯ</span><input type="text" id="setName" maxlength="16" placeholder="Player"/></div>
+    <div class="btn-group"><button class="main" id="settingsClose">ГОТОВО</button></div>
   </div>
 </div>
 
@@ -371,9 +294,7 @@
   <div class="menu-card" style="max-width:420px">
     <h1 style="font-size:22px">🏆 РЕКОРДЫ</h1>
     <div id="recordsList" style="display:flex;flex-direction:column;gap:4px;width:100%;max-height:340px;overflow-y:auto"></div>
-    <div class="btn-group">
-      <button class="main secondary" id="recordsClose">ЗАКРЫТЬ</button>
-    </div>
+    <div class="btn-group"><button class="main secondary" id="recordsClose">ЗАКРЫТЬ</button></div>
   </div>
 </div>
 
@@ -381,29 +302,21 @@
   <div class="menu-card" style="max-width:340px">
     <h1 style="font-size:22px">SYSTEM</h1>
     <div class="sub">ВВЕДИТЕ КОД ДОСТУПА</div>
-    <div class="pass-wrap">
-      <input type="password" id="passInput" placeholder="••••••••••••" autocomplete="off"/>
-      <button id="passToggle" type="button" title="Показать пароль">👁</button>
-    </div>
-    <div class="btn-group">
-      <button class="main" id="passSubmit">ВОЙТИ</button>
-      <button class="main secondary" id="passCancel">ОТМЕНА</button>
-    </div>
+    <div class="pass-wrap"><input type="password" id="passInput" placeholder="••••••••••••" autocomplete="off"/>
+      <button id="passToggle" type="button">👁</button></div>
+    <div class="btn-group"><button class="main" id="passSubmit">ВОЙТИ</button>
+      <button class="main secondary" id="passCancel">ОТМЕНА</button></div>
   </div>
 </div>
 
 <div class="overlay hide" id="devConsole">
   <div class="dev-window">
-    <div class="dev-header">
-      <h2>⚡ DEV CONSOLE <span id="devCtxLabel"></span></h2>
-      <button id="devHelp" title="Справка">?</button>
-    </div>
+    <div class="dev-header"><h2>⚡ DEV CONSOLE <span id="devCtxLabel"></span></h2>
+      <button id="devHelp" title="Справка">?</button></div>
     <div id="devLog"></div>
     <input type="text" id="devInput" placeholder="введите команду (help)" autocomplete="off" spellcheck="false"/>
     <div id="devHints"></div>
-    <div class="btn-group">
-      <button class="main secondary" id="devClose">ЗАКРЫТЬ</button>
-    </div>
+    <div class="btn-group"><button class="main secondary" id="devClose">ЗАКРЫТЬ</button></div>
   </div>
 </div>
 
@@ -413,20 +326,16 @@
     <div class="sub" style="color:#ff2255;text-shadow:0 0 10px #ff2255">РЕКОРД НЕ БУДЕТ ЗАСЧИТАН</div>
     <div style="font-size:12px;line-height:1.6;color:#b9a8ff;text-align:center;letter-spacing:.5px">
       Вы собираетесь использовать чит-команду.<br>
-      Результат этого забега <b style="color:#ff2255">не попадёт</b> в таблицу рекордов.
-    </div>
-    <label style="display:flex;align-items:center;gap:10px;pointer-events:auto;cursor:pointer;color:#b9a8ff;font-size:11px;letter-spacing:1px;padding:8px 12px;background:rgba(255,255,255,.03);border-radius:8px;width:100%;justify-content:center">
+      Результат этого забега <b style="color:#ff2255">не попадёт</b> в таблицу рекордов.</div>
+    <label style="display:flex;align-items:center;gap:10px;pointer-events:auto;cursor:pointer;color:#b9a8ff;
+      font-size:11px;letter-spacing:1px;padding:8px 12px;background:rgba(255,255,255,.03);border-radius:8px;width:100%;justify-content:center">
       <input type="checkbox" id="cheatDontShowChk" style="pointer-events:auto;accent-color:#ff2255;width:16px;height:16px"/>
-      Больше не показывать
-    </label>
-    <div class="btn-group">
-      <button class="main" id="cheatOk">ПРОДОЛЖИТЬ</button>
-      <button class="main secondary" id="cheatCancel">ОТМЕНА</button>
-    </div>
+      Больше не показывать</label>
+    <div class="btn-group"><button class="main" id="cheatOk">ПРОДОЛЖИТЬ</button>
+      <button class="main secondary" id="cheatCancel">ОТМЕНА</button></div>
   </div>
 </div>
 
-<!-- Кнопки входа в консоль (позиционируются фиксированно в CSS) -->
 <button id="btnDevFloat" title="Dev Console">⚙</button>
 <button id="devTriggerMenu" title="System">⚙</button>
 <button id="devTrigger" title="System">⚙</button>
@@ -438,26 +347,22 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.12.2';
+const VERSION = '1.14.1';
 document.querySelectorAll('[data-ver]').forEach(el => el.textContent = 'v' + VERSION);
 
 /* ═══════ КОНСТАНТЫ ═══════ */
 const LANE_X = [-2, 0, 2];
-const SPAWN_Z = -140;
-const DESPAWN_Z = 16;
-const STAND_H = 1.6, ROLL_H = 0.62, ROLL_TIME = 0.55;
-const GRAVITY = -62, JUMP_V = 15.5;
+const SPAWN_Z = -140, DESPAWN_Z = 16;
+const STAND_H = 1.6, ROLL_H = 0.62;
+const GRAVITY_DEF = -62, JUMP_V = 15.5;
 const BASE_SPEED = 26, MAX_SPEED = 56;
-const SCORE_PER_SEC = 20, COIN_SCORE = 10;
+const SCORE_PER_SEC = 20;
 const BOARD_COST = 100, BOARD_CD_TIME = 15;
 const COIN_MAX = 260, OB_PER_TYPE = 26, PU_MAX = 8;
-const MAX_PICKUPS = COIN_MAX + PU_MAX;
-const MAX_OBSTACLES = OB_PER_TYPE * 3;
-const MAGNET_TIME = 8, X2_TIME = 10;
-const DEFAULT_MAGNET_R2 = 110;
-const TRAIL_LEN = 12;
-const SIDE_PAIRS = 16, SIDE_SPACING = 12, SIDE_COUNT = SIDE_PAIRS * 2;
-const SIDE_CYCLE = SIDE_PAIRS * SIDE_SPACING;
+const MAX_PICKUPS = COIN_MAX + PU_MAX, MAX_OBSTACLES = OB_PER_TYPE * 3;
+const DEFAULT_MAGNET_R2 = 110, TRAIL_LEN = 12;
+const SIDE_PAIRS = 16, SIDE_SPACING = 12, SIDE_COUNT = SIDE_PAIRS * 2, SIDE_CYCLE = SIDE_PAIRS * SIDE_SPACING;
+const RAIN_COUNT = 200, STAR_COUNT = 300;
 
 const rnd = Math.random;
 const randInt = n => (rnd() * n) | 0;
@@ -465,32 +370,91 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 /* ═══════ DEV-СОСТОЯНИЕ ═══════ */
 const dev = {
-  active: false, immortal: false, noclip: false, noObstacles: false,
-  infiniteCoins: false,
+  active: false,
+  immortal: false, noclip: false, noObstacles: false, infiniteCoins: false,
   infiniteBuffs: { magnet: false, x2: false, board: false },
-  speedMultiplier: 1, timeScale: 1,
-  magnetR2: DEFAULT_MAGNET_R2, jumpV: JUMP_V,
-  showFps: false, ghost: false, trail: false, autoplay: false,
-  soundOff: false, disableCoins: false, disableShield: false,
-  lang: 'ru',
-  coinDensity: 1,
-  cheatDontShow: false,
-  shieldCooldownEnabled: true,
-  shieldCooldownTime: BOARD_CD_TIME,
+  speedMultiplier: 1, timeScale: 1, turbo: false,
+  magnetR2: DEFAULT_MAGNET_R2, jumpV: JUMP_V, gravity: GRAVITY_DEF,
+  rollTime: 0.55, hitbox: 1.0, playerSize: 1.0,
+  invincibleUntil: 0, invincibleForever: false,
+  gravity_moon: false, bighead: false, tiny: false,
+  invertControls: false, mirror: false, ghostmode: false,
+  coinDensity: 1, coinValue: 10, coinRadius: 1.05, coinGhost: false,
+  pickuprate: 0.06,
+  buffTimeMagnet: 8, buffTimeX2: 10, buffTimeShield: 15,
+  shieldRadius: 1.3, shieldOpacity: 0.28,
+  obsfreq: 1.0, obsScale: 1.0, obsInvisible: false, obsGlow: false, obsTrail: false,
+  obsJump: false, obsMove: false, obsRotate: false,
+  fogNear: 40, fogFar: 150, skybox: null,
+  gridspeed: 1.0, groundPattern: 'grid',
+  sideOn: true, sideDensity: 1.0,
+  weather: 'clear', timeOfDay: 'night',
+  starfield: false,
+  wireframe: false, grayscale: false, invertColors: false, scanlines: false,
+  glitch: 0, neonMult: 1.0, vignette: 0, rainbow: false, disco: false, chaos: false,
+  hudPos: 'top', hudScale: 1.0, fontSize: 1.0, theme: 'neon',
+  hideScore: false, hideCoins: false, hideBuffs: false,
+  cameraMode: 'default', camX: 0, camY: 4.3, camShake: 0, camZoom: 1.0,
+  camLook: { x: 0, y: 1.3, z: -11 },
+  freezeCam: false,
+  musicBPM: 90, musicVol: 1.0, sfxVol: 1.0, musicStyle: 'arp',
+  soundOff: false,
+  showFps: false, hitboxes: false, debugInfo: false, stepMode: false, stepAdvance: false,
+  timelimit: 0, elapsed: 0,
+  cheatDontShow: false, shieldCooldownEnabled: true, shieldCooldownTime: BOARD_CD_TIME,
   coinColor: new THREE.Color(0xffd21e),
   obsColors: [new THREE.Color(0xb026ff), new THREE.Color(0x00e5ff), new THREE.Color(0xff2255)],
   puColors: [new THREE.Color(0xff2fb0), new THREE.Color(0xffd21e)],
-  sideColor: new THREE.Color(0x00ffc8)
+  sideColor: new THREE.Color(0x00ffc8),
+  shieldColor: new THREE.Color(0x00ffc8),
+  playerColor: new THREE.Color(0x00e5ff),
+  playerEdge: new THREE.Color(0xffffff),
+  gridColor: new THREE.Color(0x6b1aff),
+  laneColor: new THREE.Color(0x00d9ff),
+  ambientColor: new THREE.Color(0x1a0040),
+  keybinds: {
+    left: ['ArrowLeft','KeyA'], right: ['ArrowRight','KeyD'],
+    up: ['ArrowUp','KeyW','Space'], down: ['ArrowDown','KeyS'],
+    board: ['KeyB'], pause: ['KeyP','Escape']
+  },
+  macros: {},
+  recentCmds: [],
+  difficulty: 'normal'
 };
-try { dev.cheatDontShow = localStorage.getItem('neon-cheat-dontshow') === '1'; } catch {}
-
-/* ═══════ ЗВУК ═══════ */
-let audioCtx = null, masterGain = null, musicGain = null;
-let volume = 0.7;
 try {
-  const s = localStorage.getItem('neon-runner-vol');
-  if (s !== null) volume = clamp(parseFloat(s), 0, 1);
+  dev.cheatDontShow = localStorage.getItem('neon-cheat-dontshow') === '1';
+  const k = localStorage.getItem('neon-keybinds');
+  if (k) Object.assign(dev.keybinds, JSON.parse(k));
+  const m = localStorage.getItem('neon-macros');
+  if (m) dev.macros = JSON.parse(m);
 } catch {}
+
+/* ═══════ PERSIST SYSTEM ═══════ */
+const PERSIST_KEY = 'neon-persist';
+function persistKey(norm) {
+  const p = norm.trim().toLowerCase().split(/\s+/);
+  if (['color','inf','buff','disable','hidehud','forcebuff','spawnobs','bufftime','keybind','groundpattern','weather','camera','musicstyle','theme','difficulty','hudpos'].includes(p[0]) && p[1]) {
+    return p[0] + ':' + p[1];
+  }
+  return p[0];
+}
+function loadPersist() { try { return JSON.parse(localStorage.getItem(PERSIST_KEY) || '[]'); } catch { return []; } }
+function savePersistCmd(norm) {
+  const key = persistKey(norm);
+  let list = loadPersist().filter(c => persistKey(c) !== key);
+  list.push(norm);
+  try { localStorage.setItem(PERSIST_KEY, JSON.stringify(list)); } catch {}
+}
+function forgetCmd(cmdKey) {
+  const list = loadPersist().filter(c => cmdKey === 'all' || persistKey(c) !== cmdKey);
+  try { localStorage.setItem(PERSIST_KEY, JSON.stringify(list)); } catch {}
+  return list.length;
+}
+
+/* ═══════ АУДИО ═══════ */
+let audioCtx = null, masterGain = null, musicGain = null, sfxGain = null;
+let volume = 0.7;
+try { const s = localStorage.getItem('neon-runner-vol'); if (s !== null) volume = clamp(parseFloat(s), 0, 1); } catch {}
 
 function ensureAudio() {
   if (!audioCtx) {
@@ -498,29 +462,24 @@ function ensureAudio() {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       audioCtx = new AC();
-      masterGain = audioCtx.createGain();
-      masterGain.gain.value = volume;
-      masterGain.connect(audioCtx.destination);
-      musicGain = audioCtx.createGain();
-      musicGain.gain.value = 1;
-      musicGain.connect(masterGain);
+      masterGain = audioCtx.createGain(); masterGain.gain.value = volume; masterGain.connect(audioCtx.destination);
+      musicGain = audioCtx.createGain(); musicGain.gain.value = dev.musicVol; musicGain.connect(masterGain);
+      sfxGain = audioCtx.createGain(); sfxGain.gain.value = dev.sfxVol; sfxGain.connect(masterGain);
     } catch(e) { console.warn('Audio unavailable:', e); }
   }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
 function beep(freq, dur, type = 'sine', vol = 0.2, slideTo = null) {
-  if (dev.soundOff || !audioCtx || !masterGain || volume < 0.005) return;
+  if (dev.soundOff || !audioCtx || !sfxGain || volume < 0.005 || dev.sfxVol < 0.005) return;
   const t = audioCtx.currentTime;
   const o = audioCtx.createOscillator(), g = audioCtx.createGain();
   o.type = type; o.frequency.setValueAtTime(freq, t);
   if (slideTo !== null) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(masterGain);
-  o.start(t); o.stop(t + dur + 0.02);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(sfxGain); o.start(t); o.stop(t + dur + 0.02);
 }
 function noiseBurst(dur, vol = 0.2, freq = 1000) {
-  if (dev.soundOff || !audioCtx || !masterGain || volume < 0.005) return;
+  if (dev.soundOff || !audioCtx || !sfxGain || volume < 0.005 || dev.sfxVol < 0.005) return;
   const t = audioCtx.currentTime;
   const size = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
   const buf = audioCtx.createBuffer(1, size, audioCtx.sampleRate);
@@ -528,10 +487,8 @@ function noiseBurst(dur, vol = 0.2, freq = 1000) {
   for (let i = 0; i < size; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / size);
   const src = audioCtx.createBufferSource(); src.buffer = buf;
   const f = audioCtx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = 1.4;
-  const g = audioCtx.createGain(); g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f).connect(g).connect(masterGain);
-  src.start(t); src.stop(t + dur + 0.02);
+  const g = audioCtx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  src.connect(f).connect(g).connect(sfxGain); src.start(t); src.stop(t + dur + 0.02);
 }
 const SFX = {
   jump()    { beep(320, 0.14, 'sine', 0.18, 760); },
@@ -546,52 +503,47 @@ const SFX = {
 };
 
 /* ═══════ МУЗЫКА ═══════ */
-const MUSIC_BPM = 90;
-const MUSIC_STEP_DUR = 60 / MUSIC_BPM / 4;
-const MUSIC_CHORDS = [
-  [220.00, 261.63, 329.63], [174.61, 220.00, 261.63],
-  [261.63, 329.63, 392.00], [196.00, 246.94, 293.66]
-];
-const MUSIC_BASS = [110.00, 87.31, 130.81, 98.00];
-const MUSIC_PATTERN = [0, 1, 2, 1, 0, 2, 1, 2];
-const MUSIC_LOOP_LEN = MUSIC_PATTERN.length * MUSIC_CHORDS.length;
 let musicPlaying = false, musicTimer = null, musicStep = 0, nextNoteTime = 0;
+const CHORDS = [[220,261.63,329.63],[174.61,220,261.63],[261.63,329.63,392],[196,246.94,293.66]];
+const BASSES = [110,87.31,130.81,98];
+const PATTERN = [0,1,2,1,0,2,1,2];
+const LOOP_LEN = PATTERN.length * CHORDS.length;
 
-function playMusicNote(step, when) {
-  if (!musicGain) return;
-  const cIdx = Math.floor(step / MUSIC_PATTERN.length) % MUSIC_CHORDS.length;
-  const nIdx = MUSIC_PATTERN[step % MUSIC_PATTERN.length];
-  const freq = MUSIC_CHORDS[cIdx][nIdx];
+function playNote(step, when) {
+  if (!musicGain || dev.musicStyle === 'off') return;
+  const stepDur = 60 / dev.musicBPM / 4;
+  const cIdx = Math.floor(step / PATTERN.length) % CHORDS.length;
+  const nIdx = PATTERN[step % PATTERN.length];
+  const freq = CHORDS[cIdx][nIdx];
   const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-  o.type = 'triangle'; o.frequency.value = freq;
-  const dur = MUSIC_STEP_DUR * 1.8;
+  o.type = dev.musicStyle === 'pad' ? 'sine' : dev.musicStyle === 'bass' ? 'sawtooth' : 'triangle';
+  o.frequency.value = dev.musicStyle === 'bass' ? BASSES[cIdx] : freq;
+  const dur = stepDur * 1.8;
   g.gain.setValueAtTime(0, when);
   g.gain.linearRampToValueAtTime(0.08, when + 0.01);
   g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-  o.connect(g).connect(musicGain);
-  o.start(when); o.stop(when + dur + 0.02);
-  if (step % MUSIC_PATTERN.length === 0) {
+  o.connect(g).connect(musicGain); o.start(when); o.stop(when + dur + 0.02);
+  if (step % PATTERN.length === 0 && dev.musicStyle !== 'bass') {
     const bo = audioCtx.createOscillator(), bg = audioCtx.createGain();
-    bo.type = 'sine'; bo.frequency.value = MUSIC_BASS[cIdx];
-    const bd = MUSIC_STEP_DUR * MUSIC_PATTERN.length * 0.9;
-    bg.gain.setValueAtTime(0, when);
-    bg.gain.linearRampToValueAtTime(0.13, when + 0.02);
+    bo.type = 'sine'; bo.frequency.value = BASSES[cIdx];
+    const bd = stepDur * PATTERN.length * 0.9;
+    bg.gain.setValueAtTime(0, when); bg.gain.linearRampToValueAtTime(0.13, when + 0.02);
     bg.gain.exponentialRampToValueAtTime(0.0001, when + bd);
-    bo.connect(bg).connect(musicGain);
-    bo.start(when); bo.stop(when + bd + 0.02);
+    bo.connect(bg).connect(musicGain); bo.start(when); bo.stop(when + bd + 0.02);
   }
 }
 function musicTick() {
   if (!musicPlaying || !audioCtx) return;
+  const stepDur = 60 / dev.musicBPM / 4;
   while (nextNoteTime < audioCtx.currentTime + 0.15) {
-    playMusicNote(musicStep, nextNoteTime);
-    nextNoteTime += MUSIC_STEP_DUR;
-    musicStep = (musicStep + 1) % MUSIC_LOOP_LEN;
+    playNote(musicStep, nextNoteTime);
+    nextNoteTime += stepDur;
+    musicStep = (musicStep + 1) % LOOP_LEN;
   }
   musicTimer = setTimeout(musicTick, 25);
 }
 function startMusic() {
-  if (musicPlaying || !audioCtx) return;
+  if (musicPlaying || !audioCtx || dev.musicStyle === 'off') return;
   musicPlaying = true; musicStep = 0;
   nextNoteTime = audioCtx.currentTime + 0.05;
   musicTick();
@@ -600,12 +552,9 @@ function stopMusic() {
   musicPlaying = false;
   if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
 }
-function duckMusic(on) {
-  if (!musicGain || !audioCtx) return;
-  musicGain.gain.setTargetAtTime(on ? 0.18 : 1, audioCtx.currentTime, 0.35);
-}
+function duckMusic(on) { if (musicGain && audioCtx) musicGain.gain.setTargetAtTime(on ? 0.18 * dev.musicVol : dev.musicVol, audioCtx.currentTime, 0.35); }
 
-/* ═══════ RENDERER / SCENE ═══════ */
+/* ═══════ THREE.JS ═══════ */
 const canvas = document.getElementById('c');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', stencil: false, alpha: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
@@ -617,30 +566,20 @@ const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 50
 camera.position.set(0, 4.3, 9.5);
 camera.lookAt(0, 1.3, -11);
 
+const _camBasePos = new THREE.Vector3();
+
 /* ═══════ ЗЕМЛЯ ═══════ */
 const groundMat = new THREE.ShaderMaterial({
   uniforms: {
-    uScroll: { value: 0 },
-    uFogColor: { value: new THREE.Color(0x05010f) },
+    uScroll: { value: 0 }, uFogColor: { value: new THREE.Color(0x05010f) },
     uFogNear: { value: 40 }, uFogFar: { value: 150 },
-    uGridColor: { value: new THREE.Color(0x6b1aff) },
-    uLaneColor: { value: new THREE.Color(0x00d9ff) },
-    uAmbientColor: { value: new THREE.Color(0x1a0040) }
+    uGridColor: { value: dev.gridColor }, uLaneColor: { value: dev.laneColor },
+    uAmbientColor: { value: dev.ambientColor }, uPattern: { value: 0 }
   },
-  vertexShader: `
-    varying vec3 vW; varying float vD;
-    void main(){
-      vec4 wp = modelMatrix * vec4(position, 1.0);
-      vW = wp.xyz;
-      vec4 mv = viewMatrix * wp;
-      vD = -mv.z;
-      gl_Position = projectionMatrix * mv;
-    }`,
+  vertexShader: `varying vec3 vW; varying float vD; void main(){ vec4 wp = modelMatrix * vec4(position, 1.0); vW = wp.xyz; vec4 mv = viewMatrix * wp; vD = -mv.z; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `
-    uniform float uScroll;
-    uniform vec3 uFogColor;
-    uniform float uFogNear, uFogFar;
-    uniform vec3 uGridColor, uLaneColor, uAmbientColor;
+    uniform float uScroll, uFogNear, uFogFar, uPattern;
+    uniform vec3 uFogColor, uGridColor, uLaneColor, uAmbientColor;
     varying vec3 vW; varying float vD;
     void main(){
       vec2 p = vec2(vW.x, vW.z - uScroll);
@@ -649,6 +588,17 @@ const groundMat = new THREE.ShaderMaterial({
       float db = 0.5 - min(f.x, f.y);
       float w = 0.022 + vD * 0.0011;
       float grid = 1.0 - smoothstep(0.0, w, db);
+      if (uPattern > 0.5 && uPattern < 1.5) grid = 1.0 - smoothstep(0.0, w, f.y);
+      else if (uPattern > 1.5 && uPattern < 2.5) {
+        vec2 p2 = vec2(p.x * 0.866 - p.y * 0.5, p.x * 0.5 + p.y * 0.866);
+        vec2 cs2 = p2 * 0.5;
+        vec2 f2 = abs(fract(cs2) - 0.5);
+        float db2 = 0.5 - min(f2.x, f2.y);
+        grid = max(grid, 1.0 - smoothstep(0.0, w, db2)) * 0.6;
+      } else if (uPattern > 2.5) {
+        vec2 c2 = fract(cs) - 0.5;
+        grid = 1.0 - smoothstep(0.08, 0.12, length(c2));
+      }
       float ax = abs(vW.x);
       float dl = min(abs(ax - 1.0), abs(ax - 3.0));
       float lane = 1.0 - smoothstep(0.0, 0.055 + vD * 0.0008, dl);
@@ -668,27 +618,13 @@ scene.add(ground);
 /* ═══════ ИГРОК ═══════ */
 const playerGroup = new THREE.Group();
 const playerMat = new THREE.ShaderMaterial({
-  uniforms: {
-    uOpacity: { value: 1.0 },
-    uBodyColor: { value: new THREE.Color(0x00e5ff) },
-    uEdgeColor: { value: new THREE.Color(0xffffff) }
-  },
-  vertexShader: `
-    varying vec3 vLocalPos;
-    void main(){ vLocalPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  fragmentShader: `
-    uniform float uOpacity;
-    uniform vec3 uBodyColor, uEdgeColor;
-    varying vec3 vLocalPos;
-    void main(){
-      vec3 d = abs(abs(vLocalPos) - vec3(0.4, 0.5, 0.4));
-      float m1 = min(d.x, min(d.y, d.z));
-      float m3 = max(d.x, max(d.y, d.z));
-      float m2 = d.x + d.y + d.z - m1 - m3;
-      float edge = 1.0 - smoothstep(0.0, 0.028, m2);
-      vec3 col = mix(uBodyColor, uEdgeColor, edge);
-      gl_FragColor = vec4(col, uOpacity);
-    }`,
+  uniforms: { uOpacity: { value: 1.0 }, uBodyColor: { value: dev.playerColor }, uEdgeColor: { value: dev.playerEdge } },
+  vertexShader: `varying vec3 vLocalPos; void main(){ vLocalPos = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform float uOpacity; uniform vec3 uBodyColor, uEdgeColor; varying vec3 vLocalPos;
+    void main(){ vec3 d = abs(abs(vLocalPos) - vec3(0.4, 0.5, 0.4));
+      float m1 = min(d.x, min(d.y, d.z)); float m3 = max(d.x, max(d.y, d.z));
+      float m2 = d.x + d.y + d.z - m1 - m3; float edge = 1.0 - smoothstep(0.0, 0.028, m2);
+      gl_FragColor = vec4(mix(uBodyColor, uEdgeColor, edge), uOpacity); }`,
   transparent: false
 });
 const playerMesh = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1, 0.8), playerMat);
@@ -697,11 +633,8 @@ scene.add(playerGroup);
 
 /* ═══════ СЛЕД ═══════ */
 const _trailColor = new THREE.Color(0,0,0);
-const trailMesh = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(0.8, 1, 0.8),
-  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
-  TRAIL_LEN
-);
+const trailMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.8, 1, 0.8),
+  new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), TRAIL_LEN);
 trailMesh.frustumCulled = false; trailMesh.visible = false;
 for (let i = 0; i < TRAIL_LEN; i++) trailMesh.setColorAt(i, _trailColor);
 scene.add(trailMesh);
@@ -709,25 +642,18 @@ const trailPos = [];
 for (let i = 0; i < TRAIL_LEN; i++) trailPos.push({ x:0, y:0, sx:1, sy:STAND_H });
 
 /* ═══════ ЩИТ ═══════ */
-const SHIELD_R = 1.3;
-const shieldMat = new THREE.MeshBasicMaterial({
-  color: 0x00ffc8, transparent: true, opacity: 0.28,
-  blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
-});
-const shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(SHIELD_R, 32, 24), shieldMat);
-shieldMesh.visible = false;
-shieldMesh.frustumCulled = false;
+const shieldMat = new THREE.MeshBasicMaterial({ color: 0x00ffc8, transparent: true, opacity: 0.28,
+  blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+const shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(1.3, 32, 24), shieldMat);
+shieldMesh.visible = false; shieldMesh.frustumCulled = false;
 scene.add(shieldMesh);
 
 /* ═══════ БОКОВЫЕ СТОЛБЫ ═══════ */
-const sideMat = new THREE.MeshBasicMaterial({
-  color: 0xffffff, transparent: true, opacity: 0.75,
-  blending: THREE.AdditiveBlending, depthWrite: false
-});
+const sideMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.75,
+  blending: THREE.AdditiveBlending, depthWrite: false });
 const sideMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), sideMat, SIDE_COUNT);
 sideMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-sideMesh.frustumCulled = false;
-sideMesh.count = SIDE_COUNT;
+sideMesh.frustumCulled = false; sideMesh.count = SIDE_COUNT;
 const _sideWhite = new THREE.Color(0xffffff);
 for (let i = 0; i < SIDE_COUNT; i++) sideMesh.setColorAt(i, _sideWhite);
 scene.add(sideMesh);
@@ -753,11 +679,9 @@ function createPickupGeometry() {
   const puVerts = puPos.length / 3;
   const totalVerts = coinVerts + puVerts;
   const positions = new Float32Array(totalVerts * 3);
-  positions.set(coinPos, 0);
-  positions.set(puPos, coinPos.length);
+  positions.set(coinPos, 0); positions.set(puPos, coinPos.length);
   const shapeId = new Float32Array(totalVerts);
-  shapeId.fill(0, 0, coinVerts);
-  shapeId.fill(1, coinVerts);
+  shapeId.fill(0, 0, coinVerts); shapeId.fill(1, coinVerts);
   const merged = new THREE.BufferGeometry();
   merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   merged.setAttribute('shapeId', new THREE.BufferAttribute(shapeId, 1));
@@ -765,44 +689,30 @@ function createPickupGeometry() {
 }
 const pickupGeo = createPickupGeometry();
 const pickupMat = new THREE.ShaderMaterial({
-  uniforms: {
-    uFogColor: { value: new THREE.Color(0x05010f) },
-    uFogNear: { value: 40 }, uFogFar: { value: 150 }
-  },
-  vertexShader: `
-    attribute float shapeId; attribute float instShapeId;
+  uniforms: { uFogColor: { value: new THREE.Color(0x05010f) }, uFogNear: { value: 40 }, uFogFar: { value: 150 } },
+  vertexShader: `attribute float shapeId; attribute float instShapeId;
     varying vec3 vColor; varying float vViewDist;
-    void main(){
-      float visible = step(abs(shapeId - instShapeId), 0.5);
+    void main(){ float visible = step(abs(shapeId - instShapeId), 0.5);
       vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
       gl_Position = mix(vec4(0.0, 0.0, 2.0, 1.0), projectionMatrix * mv, visible);
-      vColor = instanceColor;
-      vViewDist = -mv.z;
-    }`,
-  fragmentShader: `
-    uniform vec3 uFogColor; uniform float uFogNear, uFogFar;
+      vColor = instanceColor; vViewDist = -mv.z; }`,
+  fragmentShader: `uniform vec3 uFogColor; uniform float uFogNear, uFogFar;
     varying vec3 vColor; varying float vViewDist;
-    void main(){
-      float fogF = smoothstep(uFogNear, uFogFar, vViewDist);
-      vec3 col = mix(vColor, uFogColor, fogF);
-      gl_FragColor = vec4(col, 1.0);
-    }`
+    void main(){ float fogF = smoothstep(uFogNear, uFogFar, vViewDist);
+      gl_FragColor = vec4(mix(vColor, uFogColor, fogF), 1.0); }`
 });
 const pickupMesh = new THREE.InstancedMesh(pickupGeo, pickupMat, MAX_PICKUPS);
 pickupMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-pickupMesh.frustumCulled = false;
-pickupMesh.count = 0;
+pickupMesh.frustumCulled = false; pickupMesh.count = 0;
 const instShapeIdAttr = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PICKUPS), 1);
 pickupGeo.setAttribute('instShapeId', instShapeIdAttr);
 for (let i = 0; i < MAX_PICKUPS; i++) pickupMesh.setColorAt(i, _white);
 scene.add(pickupMesh);
 
 const coinsArr = new Array(COIN_MAX);
-for (let i = 0; i < COIN_MAX; i++)
-  coinsArr[i] = { active: false, x: 0, y: 0, z: 0, rot: 0 };
+for (let i = 0; i < COIN_MAX; i++) coinsArr[i] = { active: false, x: 0, y: 0, z: 0, rot: 0 };
 const puArr = new Array(PU_MAX);
-for (let i = 0; i < PU_MAX; i++)
-  puArr[i] = { active: false, x: 0, y: 0, z: 0, rot: 0, kind: 0 };
+for (let i = 0; i < PU_MAX; i++) puArr[i] = { active: false, x: 0, y: 0, z: 0, rot: 0, kind: 0 };
 
 /* ═══════ ПРЕПЯТСТВИЯ ═══════ */
 const OB_DEF = [
@@ -810,107 +720,101 @@ const OB_DEF = [
   { w: 1.9, h: 0.85, d: 0.6, cy: 0.425, yMin: -1,   yMax: 0.85 },
   { w: 1.9, h: 3.0,  d: 0.6, cy: 1.50,  yMin: -1,   yMax: 99 }
 ];
-const obMesh = new THREE.InstancedMesh(
-  new THREE.BoxGeometry(1, 1, 1),
-  new THREE.MeshBasicMaterial({ color: 0xffffff }),
-  MAX_OBSTACLES
-);
+const obMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
+const obMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), obMat, MAX_OBSTACLES);
 obMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-obMesh.frustumCulled = false;
-obMesh.count = 0;
+obMesh.frustumCulled = false; obMesh.count = 0;
 for (let i = 0; i < MAX_OBSTACLES; i++) obMesh.setColorAt(i, _white);
 scene.add(obMesh);
 const obPools = [];
 for (let t = 0; t < 3; t++) {
   const pool = new Array(OB_PER_TYPE);
   for (let i = 0; i < OB_PER_TYPE; i++)
-    pool[i] = { active: false, x: 0, z: 0, lane: 0 };
+    pool[i] = { active: false, x: 0, z: 0, lane: 0, phase: 0, rot: 0, yOff: 0 };
   obPools.push(pool);
 }
 
-/* ═══════ РЕКОРДЫ / ИМЯ ═══════ */
-const SCORES_KEY = 'neon-runner-scores';
-const PLAYER_NAME_KEY = 'neon-runner-name';
+/* ═══════ ХИТБОКСЫ ═══════ */
+const hitboxMat = new THREE.LineBasicMaterial({ color: 0xff0000, transparent: true, opacity: 0.8 });
+const HITBOX_MAX_FLOATS = MAX_OBSTACLES * 72;
+const hitboxBuffer = new Float32Array(HITBOX_MAX_FLOATS);
+const hitboxAttr = new THREE.BufferAttribute(hitboxBuffer, 3);
+hitboxAttr.setUsage(THREE.DynamicDrawUsage);
+const hitboxGeo = new THREE.BufferGeometry();
+hitboxGeo.setAttribute('position', hitboxAttr);
+const hitboxMesh = new THREE.LineSegments(hitboxGeo, hitboxMat);
+hitboxMesh.frustumCulled = false; hitboxMesh.visible = false;
+scene.add(hitboxMesh);
 
-function loadPlayerName() {
-  try { return localStorage.getItem(PLAYER_NAME_KEY) || 'Player'; } catch { return 'Player'; }
-}
-function savePlayerName(n) {
-  try { localStorage.setItem(PLAYER_NAME_KEY, n); } catch {}
-}
-function loadScores() {
-  try { return JSON.parse(localStorage.getItem(SCORES_KEY) || '[]'); } catch { return []; }
-}
-function saveScoresList(a) {
-  try { localStorage.setItem(SCORES_KEY, JSON.stringify(a)); } catch {}
-}
+const playerHitboxGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+const playerHitbox = new THREE.LineSegments(playerHitboxGeo, new THREE.LineBasicMaterial({ color: 0x00ff00 }));
+playerHitbox.visible = false; playerHitbox.frustumCulled = false;
+scene.add(playerHitbox);
+
+/* ═══════ ЧАСТИЦЫ ═══════ */
+const rainGeo = new THREE.BoxGeometry(0.06, 0.6, 0.06);
+const rainMat = new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.6, depthWrite: false });
+const rainMesh = new THREE.InstancedMesh(rainGeo, rainMat, RAIN_COUNT);
+rainMesh.frustumCulled = false; rainMesh.visible = false;
+scene.add(rainMesh);
+const rainArr = new Array(RAIN_COUNT);
+for (let i = 0; i < RAIN_COUNT; i++)
+  rainArr[i] = { x: (rnd()-0.5)*40, y: rnd()*30, z: (rnd()-0.5)*80, spd: 0.6 + rnd()*0.6 };
+
+const starGeo = new THREE.SphereGeometry(0.08, 4, 3);
+const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 });
+const starMesh = new THREE.InstancedMesh(starGeo, starMat, STAR_COUNT);
+starMesh.frustumCulled = false; starMesh.visible = false;
+scene.add(starMesh);
+const starArr = new Array(STAR_COUNT);
+for (let i = 0; i < STAR_COUNT; i++)
+  starArr[i] = { x: (rnd()-0.5)*200, y: 20 + rnd()*80, z: -150 + rnd()*300, spd: 0.2 + rnd()*0.5 };
+
+/* ═══════ РЕКОРДЫ ═══════ */
+const SCORES_KEY = 'neon-runner-scores', PLAYER_NAME_KEY = 'neon-runner-name';
+function loadPlayerName() { try { return localStorage.getItem(PLAYER_NAME_KEY) || 'Player'; } catch { return 'Player'; } }
+function savePlayerName(n) { try { localStorage.setItem(PLAYER_NAME_KEY, n); } catch {} }
+function loadScores() { try { return JSON.parse(localStorage.getItem(SCORES_KEY) || '[]'); } catch { return []; } }
+function saveScoresList(a) { try { localStorage.setItem(SCORES_KEY, JSON.stringify(a)); } catch {} }
 function addScore(name, sc, co) {
   const a = loadScores();
   a.push({ name: name || 'Player', score: Math.floor(sc), coins: co, date: Date.now() });
   a.sort((x, y) => y.score - x.score);
-  const top = a.slice(0, 10);
-  saveScoresList(top);
-  return top;
+  const top = a.slice(0, 10); saveScoresList(top); return top;
 }
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function renderRecordsList(elId, limit) {
   const arr = loadScores().slice(0, limit || 10);
-  const el = document.getElementById(elId);
-  if (!el) return;
-  if (!arr.length) {
-    el.innerHTML = '<div class="rec-empty">Пока нет записей</div>';
-    return;
-  }
+  const el = document.getElementById(elId); if (!el) return;
+  if (!arr.length) { el.innerHTML = '<div class="rec-empty">Пока нет записей</div>'; return; }
   el.innerHTML = arr.map((r, i) => {
     const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1) + '.';
     const cls = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
     const dt = new Date(r.date).toLocaleDateString('ru-RU');
-    return `<div class="rec-item ${cls}">
-      <span class="rank">${medal}</span>
-      <span class="name">${escapeHtml(r.name)}</span>
-      <span class="sc">${r.score.toLocaleString('ru-RU')}</span>
-      <span class="dt">${dt}</span>
-    </div>`;
+    return `<div class="rec-item ${cls}"><span class="rank">${medal}</span><span class="name">${escapeHtml(r.name)}</span><span class="sc">${r.score.toLocaleString('ru-RU')}</span><span class="dt">${dt}</span></div>`;
   }).join('');
 }
 
 /* ═══════ СОСТОЯНИЕ ═══════ */
 let gameState = 'menu';
-const player = {
-  lane: 1, x: 0, y: 0, vy: 0,
-  h: STAND_H, onGround: true,
-  rolling: false, rollTimer: 0
-};
+const player = { lane: 1, x: 0, y: 0, vy: 0, h: STAND_H, onGround: true, rolling: false, rollTimer: 0 };
 let score = 0, coins = 0, distance = 0, speed = BASE_SPEED;
 let magnetTimer = 0, x2Timer = 0, boardActive = false, boardCooldown = 0;
 let spawnAccum = 0, nextGap = 0, coinSoundCooldown = 0, shieldBuffTime = 0;
 let runIsCheat = false;
+let benchmarkStart = 0, benchmarkDur = 0, benchmarkFrames = 0, benchmarkDone = false;
 
 function checkHarmfulState() {
-  return dev.immortal || dev.noclip || dev.noObstacles ||
-    dev.infiniteCoins ||
+  return dev.immortal || dev.noclip || dev.noObstacles || dev.infiniteCoins ||
     dev.infiniteBuffs.magnet || dev.infiniteBuffs.x2 || dev.infiniteBuffs.board ||
-    dev.autoplay || dev.coinDensity !== 1 ||
-    dev.speedMultiplier !== 1 || dev.timeScale !== 1 ||
-    dev.magnetR2 !== DEFAULT_MAGNET_R2 || dev.jumpV !== JUMP_V ||
-    !dev.shieldCooldownEnabled || dev.shieldCooldownTime < BOARD_CD_TIME;
-}
-
-const I18N = {
-  ru: { score:'ОЧКИ', coins:'МОНЕТЫ', magnet:'🧲 МАГНИТ', x2:'×2 ОЧКИ',
-    shieldActive:'🛡 ЩИТ АКТИВЕН', shieldReady:'[B] ЩИТ ГОТОВ', shieldCd:'[B] КД: ', cdSuffix:'с' },
-  en: { score:'SCORE', coins:'COINS', magnet:'🧲 MAGNET', x2:'×2 POINTS',
-    shieldActive:'🛡 SHIELD ACTIVE', shieldReady:'[B] SHIELD READY', shieldCd:'[B] CD: ', cdSuffix:'s' }
-};
-function applyLang() {
-  const t = I18N[dev.lang];
-  document.getElementById('lblScore').textContent = t.score;
-  document.getElementById('lblCoins').textContent = t.coins;
-  document.getElementById('lblMagnet').textContent = t.magnet;
-  document.getElementById('lblX2').textContent = t.x2;
-  refreshHUD();
+    dev.autoplay || dev.coinDensity !== 1 || dev.speedMultiplier !== 1 ||
+    dev.timeScale !== 1 || dev.magnetR2 !== DEFAULT_MAGNET_R2 || dev.jumpV !== JUMP_V ||
+    !dev.shieldCooldownEnabled || dev.shieldCooldownTime < BOARD_CD_TIME ||
+    dev.gravity !== GRAVITY_DEF || dev.turbo || dev.invincibleForever || dev.chaos ||
+    dev.coinValue !== 10 || dev.coinRadius !== 1.05 || dev.pickuprate !== 0.06 ||
+    dev.hitbox !== 1.0 || dev.obsfreq !== 1.0 || dev.obsScale !== 1.0 ||
+    dev.obsInvisible || dev.obsJump || dev.obsMove || dev.obsRotate ||
+    dev.coinGhost || dev.invertControls || dev.mirror;
 }
 
 /* ═══════ СПАВН ═══════ */
@@ -925,14 +829,10 @@ function isObstructed(x, z) {
   return false;
 }
 function spawnCoin(x, y, z) {
-  if (isObstructed(x, z)) return;
+  if (!dev.coinGhost && isObstructed(x, z)) return;
   for (let i = 0; i < COIN_MAX; i++) {
     const c = coinsArr[i];
-    if (!c.active) {
-      c.active = true; c.x = x; c.y = y; c.z = z;
-      c.rot = rnd() * 6.2832;
-      return;
-    }
+    if (!c.active) { c.active = true; c.x = x; c.y = y; c.z = z; c.rot = rnd() * 6.2832; return; }
   }
 }
 function spawnObstacle(type, lane, z) {
@@ -942,6 +842,7 @@ function spawnObstacle(type, lane, z) {
     const o = pool[i];
     if (!o.active) {
       o.active = true; o.x = LANE_X[lane]; o.z = z; o.lane = lane;
+      o.phase = rnd() * 6.28; o.rot = 0; o.yOff = 0;
       return;
     }
   }
@@ -949,32 +850,28 @@ function spawnObstacle(type, lane, z) {
 function spawnPowerup(kind, lane, z) {
   for (let i = 0; i < PU_MAX; i++) {
     const u = puArr[i];
-    if (!u.active) {
-      u.active = true; u.kind = kind;
-      u.x = LANE_X[lane]; u.y = 1.1; u.z = z;
-      u.rot = rnd() * 6.2832;
-      return;
-    }
+    if (!u.active) { u.active = true; u.kind = kind; u.x = LANE_X[lane]; u.y = 1.1; u.z = z; u.rot = rnd() * 6.2832; return; }
   }
 }
 function spawnPattern(z) {
   const r = rnd();
   const dens = Math.max(0.1, dev.coinDensity);
+  const freq = dev.obsfreq;
   let len = 0;
-  if (r < 0.70) {
+  if (r < 0.70 && freq > 0) {
     const lane = randInt(3);
     const tr = rnd();
     const type = tr < 0.34 ? 0 : (tr < 0.67 ? 1 : 2);
-    spawnObstacle(type, lane, z);
+    if (rnd() < freq) spawnObstacle(type, lane, z);
     let cl = lane;
     if (type === 2) { do { cl = randInt(3); } while (cl === lane); }
     const n = Math.max(1, Math.round((3 + randInt(3)) * dens));
     const sz = z - 10;
     for (let i = 0; i < n; i++) spawnCoin(LANE_X[cl], 0.9, sz - i * 2.2);
     len = 10 + (n - 1) * 2.2;
-  } else if (r < 0.80) {
+  } else if (r < 0.80 && freq > 0) {
     const type = rnd() < 0.5 ? 0 : 1;
-    for (let l = 0; l < 3; l++) spawnObstacle(type, l, z);
+    if (rnd() < freq) for (let l = 0; l < 3; l++) spawnObstacle(type, l, z);
     const n = Math.max(1, Math.round((3 + randInt(2)) * dens));
     const sz = z - 12;
     for (let l = 0; l < 3; l++)
@@ -986,20 +883,27 @@ function spawnPattern(z) {
     for (let i = 0; i < n; i++) {
       const seg = Math.floor(i / 4) % 4;
       let lane = 1;
-      if (seg === 0) lane = 0;
-      else if (seg === 1) lane = 1;
-      else if (seg === 2) lane = 2;
-      else lane = 1;
+      if (seg === 0) lane = 0; else if (seg === 1) lane = 1; else if (seg === 2) lane = 2; else lane = 1;
       spawnCoin(LANE_X[lane], 0.9, z - i * 2.2);
     }
     len = (n - 1) * 2.2;
   }
-  if (rnd() < 0.06) { spawnPowerup(rnd() < 0.5 ? 0 : 1, randInt(3), z - len - 4); len += 4; }
+  if (rnd() < dev.pickuprate) { spawnPowerup(rnd() < 0.5 ? 0 : 1, randInt(3), z - len - 4); len += 4; }
   return len;
 }
 
 /* ═══════ УПРАВЛЕНИЕ ═══════ */
-function tryLane(d) { if (gameState !== 'play') return; const nl = player.lane + d; if (nl >= 0 && nl <= 2) player.lane = nl; }
+const ACTION_MAP = {
+  left: () => tryLane(-1), right: () => tryLane(1),
+  up: () => tryJump(), down: () => tryRoll(), board: () => tryBoard()
+};
+function tryLane(d) {
+  if (gameState !== 'play') return;
+  if (dev.invertControls) d = -d;
+  if (dev.mirror) d = -d;
+  const nl = player.lane + d;
+  if (nl >= 0 && nl <= 2) player.lane = nl;
+}
 function tryJump() {
   if (gameState !== 'play') return;
   if (player.onGround) {
@@ -1011,7 +915,7 @@ function tryJump() {
 function tryRoll() {
   if (gameState !== 'play') return;
   if (!player.onGround) player.vy = Math.min(player.vy, -46);
-  player.rolling = true; player.rollTimer = ROLL_TIME;
+  player.rolling = true; player.rollTimer = dev.rollTime;
   SFX.roll();
 }
 function tryBoard() {
@@ -1029,26 +933,22 @@ function isTextInput(t) { if (!t) return false; const tag = t.tagName; return ta
 
 addEventListener('keydown', e => {
   if (isTextInput(e.target)) return;
-  switch (e.code) {
-    case 'ArrowLeft': case 'KeyA': tryLane(-1); e.preventDefault(); break;
-    case 'ArrowRight': case 'KeyD': tryLane(1); e.preventDefault(); break;
-    case 'ArrowUp': case 'KeyW': case 'Space': tryJump(); e.preventDefault(); break;
-    case 'ArrowDown': case 'KeyS': tryRoll(); e.preventDefault(); break;
-    case 'KeyB': tryBoard(); break;
-    case 'KeyP': case 'Escape':
-      if (gameState === 'play') pauseGame();
-      else if (gameState === 'paused') resumeGame();
-      break;
-    case 'Slash':
-      if (dev.active || isDevAuthorized()) {
-        e.preventDefault();
-        handleDevOpen();
-      }
-      break;
-    case 'Enter':
-      if (gameState === 'menu' || gameState === 'over') startGame();
-      break;
+  if (dev.stepMode) {
+    if (e.code === 'Space' || e.code === 'KeyN') { dev.stepAdvance = true; e.preventDefault(); return; }
   }
+  for (const action in dev.keybinds) {
+    if (dev.keybinds[action].includes(e.code)) {
+      if (action === 'pause') {
+        if (gameState === 'play') pauseGame();
+        else if (gameState === 'paused') resumeGame();
+      } else if (ACTION_MAP[action]) {
+        ACTION_MAP[action](); e.preventDefault();
+      }
+      return;
+    }
+  }
+  if (e.code === 'Slash' && (dev.active || isDevAuthorized())) { e.preventDefault(); handleDevOpen(); }
+  if (e.code === 'Enter' && (gameState === 'menu' || gameState === 'over')) startGame();
 });
 let tsX = 0, tsY = 0, lastTapTime = 0;
 document.addEventListener('touchmove', e => { if (gameState === 'play') e.preventDefault(); }, { passive: false });
@@ -1075,31 +975,19 @@ window.addEventListener('touchend', e => {
 }, { passive: false });
 
 /* ═══════ HUD ═══════ */
-const elScore = document.getElementById('score');
-const elCoins = document.getElementById('coins');
-const elBoard = document.getElementById('boardTag');
-const elMagnet = document.getElementById('bMagnet');
-const elX2 = document.getElementById('bX2');
-const elTMagnet = document.getElementById('tMagnet');
-const elTX2 = document.getElementById('tX2');
-const elFlash = document.getElementById('flash');
-const elMenu = document.getElementById('menu');
-const elPause = document.getElementById('pause');
-const elOver = document.getElementById('over');
-const elGoScore = document.getElementById('goScore');
-const elGoCoins = document.getElementById('goCoins');
-const elGoRecordWarn = document.getElementById('goRecordWarn');
-const elGoRecordNew = document.getElementById('goRecordNew');
-const elBtnPause = document.getElementById('btnPause');
-const elBtnDevFloat = document.getElementById('btnDevFloat');
-const elVol = document.getElementById('vol');
-const elVol2 = document.getElementById('vol2');
-const elVolVal = document.getElementById('volVal');
-const elVolVal2 = document.getElementById('volVal2');
-const elFps = document.getElementById('fpsDisplay');
-const elUI = document.getElementById('ui');
-const elCheatBadge = document.getElementById('cheatBadge');
-const elMenuDevHint = document.getElementById('menuDevHint');
+const elScore = document.getElementById('score'), elCoins = document.getElementById('coins');
+const elBoard = document.getElementById('boardTag'), elMagnet = document.getElementById('bMagnet');
+const elX2 = document.getElementById('bX2'), elTMagnet = document.getElementById('tMagnet');
+const elTX2 = document.getElementById('tX2'), elFlash = document.getElementById('flash');
+const elMenu = document.getElementById('menu'), elPause = document.getElementById('pause');
+const elOver = document.getElementById('over'), elGoScore = document.getElementById('goScore');
+const elGoCoins = document.getElementById('goCoins'), elGoRecordWarn = document.getElementById('goRecordWarn');
+const elGoRecordNew = document.getElementById('goRecordNew'), elBtnPause = document.getElementById('btnPause');
+const elBtnDevFloat = document.getElementById('btnDevFloat'), elVol = document.getElementById('vol');
+const elVol2 = document.getElementById('vol2'), elVolVal = document.getElementById('volVal'), elVolVal2 = document.getElementById('volVal2');
+const elFps = document.getElementById('fpsDisplay'), elUI = document.getElementById('ui');
+const elCheatBadge = document.getElementById('cheatBadge'), elMenuDevHint = document.getElementById('menuDevHint');
+const elVignette = document.getElementById('vignette'), elScanlines = document.getElementById('scanlines');
 
 function setVolume(v) {
   volume = clamp(v, 0, 1);
@@ -1114,167 +1002,315 @@ elVol2.addEventListener('input', e => setVolume(e.target.value / 100));
 setVolume(volume);
 
 function refreshHUD() {
-  const t = I18N[dev.lang];
   elScore.textContent = Math.floor(score);
   elCoins.textContent = dev.infiniteCoins ? '∞' : coins;
   if (dev.disableShield) elBoard.className = '';
-  else if (boardActive) { elBoard.textContent = t.shieldActive; elBoard.className = 'active'; }
+  else if (boardActive) { elBoard.textContent = '🛡 ЩИТ АКТИВЕН'; elBoard.className = 'active'; }
   else if (dev.shieldCooldownEnabled && boardCooldown > 0 && !dev.infiniteBuffs.board) {
-    elBoard.textContent = t.shieldCd + Math.ceil(boardCooldown) + t.cdSuffix;
-    elBoard.className = 'cd';
+    elBoard.textContent = '[B] КД: ' + Math.ceil(boardCooldown) + 'с'; elBoard.className = 'cd';
   } else if (coins >= BOARD_COST || dev.infiniteCoins || dev.infiniteBuffs.board) {
-    elBoard.textContent = t.shieldReady; elBoard.className = 'on';
+    elBoard.textContent = '[B] ЩИТ ГОТОВ'; elBoard.className = 'on';
   } else elBoard.className = '';
-  if (magnetTimer > 0) {
-    elMagnet.classList.add('on');
-    elTMagnet.textContent = dev.infiniteBuffs.magnet ? '∞' : magnetTimer.toFixed(1) + t.cdSuffix;
-  } else elMagnet.classList.remove('on');
-  if (x2Timer > 0) {
-    elX2.classList.add('on');
-    elTX2.textContent = dev.infiniteBuffs.x2 ? '∞' : x2Timer.toFixed(1) + t.cdSuffix;
-  } else elX2.classList.remove('on');
+  if (magnetTimer > 0) { elMagnet.classList.add('on'); elTMagnet.textContent = dev.infiniteBuffs.magnet ? '∞' : magnetTimer.toFixed(1) + 'с'; }
+  else elMagnet.classList.remove('on');
+  if (x2Timer > 0) { elX2.classList.add('on'); elTX2.textContent = dev.infiniteBuffs.x2 ? '∞' : x2Timer.toFixed(1) + 'с'; }
+  else elX2.classList.remove('on');
 }
 let hudTimer = 0;
 function updateHUD(dt) { hudTimer += dt; if (hudTimer < 0.07) return; hudTimer = 0; refreshHUD(); }
 function updateDevBtnVisibility() { elBtnDevFloat.style.display = (gameState === 'play') ? 'flex' : 'none'; }
 function updateCheatBadge() { elCheatBadge.classList.toggle('on', runIsCheat); }
-function updateMenuHint() {
-  elMenuDevHint.style.display = (dev.active || isDevAuthorized()) ? 'block' : 'none';
+function updateMenuHint() { elMenuDevHint.style.display = (dev.active || isDevAuthorized()) ? 'block' : 'none'; }
+
+function applyVisualFilters() {
+  const f = [];
+  if (dev.grayscale) f.push('grayscale(1)');
+  if (dev.invertColors) f.push('invert(1)');
+  if (dev.neonMult !== 1) f.push(`brightness(${dev.neonMult}) saturate(${1 + (dev.neonMult - 1) * 0.6})`);
+  if (dev.glitch > 0) f.push(`hue-rotate(${Math.sin(performance.now() * 0.02) * dev.glitch * 30}deg)`);
+  canvas.style.filter = f.join(' ') || 'none';
+  elVignette.style.opacity = dev.vignette;
+  elScanlines.style.opacity = dev.scanlines ? 1 : 0;
+}
+function applyHudStyles() {
+  elUI.classList.toggle('hide-score', dev.hideScore);
+  elUI.classList.toggle('hide-coins', dev.hideCoins);
+  elUI.classList.toggle('hide-buffs', dev.hideBuffs);
+  elUI.classList.toggle('bottom', dev.hudPos === 'bottom');
+  elUI.style.transform = dev.hudScale !== 1 ? `scale(${dev.hudScale})` : '';
+  elUI.style.transformOrigin = dev.hudPos === 'bottom' ? 'bottom center' : 'top center';
+  elUI.style.fontSize = (dev.fontSize * 100) + '%';
+  document.body.className = 'theme-' + dev.theme;
+}
+function applyFog() {
+  scene.fog.near = dev.fogNear; scene.fog.far = dev.fogFar;
+  groundMat.uniforms.uFogNear.value = dev.fogNear;
+  groundMat.uniforms.uFogFar.value = dev.fogFar;
+}
+function applySkybox() {
+  const c = dev.skybox !== null ? dev.skybox : 0x05010f;
+  renderer.setClearColor(c, 1);
+  scene.fog.color.setHex(c);
+  groundMat.uniforms.uFogColor.value.setHex(c);
+  pickupMat.uniforms.uFogColor.value.setHex(c);
+}
+function applyGroundPattern() {
+  const map = { grid: 0, lines: 1, hex: 2, dots: 3 };
+  groundMat.uniforms.uPattern.value = map[dev.groundPattern] || 0;
+}
+function applySideVisibility() {
+  sideMesh.visible = dev.sideOn;
+  sideMesh.count = Math.round(SIDE_COUNT * clamp(dev.sideDensity, 0, 1));
+}
+function applyShield() {
+  shieldMat.color.copy(dev.shieldColor);
+  shieldMat.opacity = dev.shieldOpacity;
+  const newGeo = new THREE.SphereGeometry(dev.shieldRadius, 32, 24);
+  if (shieldMesh.geometry) shieldMesh.geometry.dispose();
+  shieldMesh.geometry = newGeo;
+}
+function applyWeather() {
+  rainMesh.visible = (dev.weather === 'rain' || dev.weather === 'snow');
+  if (dev.weather === 'snow') rainMat.color.setHex(0xffffff);
+  else rainMat.color.setHex(0x66ccff);
+}
+function applyTimeOfDay() {
+  const presets = { day: 0x9bc5e8, dusk: 0x3d1a2e, night: 0x05010f };
+  const ambients = { day: 0xffffff, dusk: 0xff8866, night: 0x1a0040 };
+  const bg = presets[dev.timeOfDay] || presets.night;
+  if (dev.skybox === null) {
+    renderer.setClearColor(bg, 1);
+    scene.fog.color.setHex(bg);
+    groundMat.uniforms.uFogColor.value.setHex(bg);
+    pickupMat.uniforms.uFogColor.value.setHex(bg);
+  }
+  groundMat.uniforms.uAmbientColor.value.setHex(ambients[dev.timeOfDay] || ambients.night);
+}
+function applyWireframe() {
+  if (dev.wireframe) scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0x00ffc8, wireframe: true });
+  else scene.overrideMaterial = null;
+}
+function applyPlayerAppearance() {
+  playerMat.uniforms.uBodyColor.value.copy(dev.playerColor);
+  playerMat.uniforms.uEdgeColor.value.copy(dev.playerEdge);
+  let scale = dev.playerSize;
+  if (dev.bighead) scale *= 2.0;
+  if (dev.tiny) scale *= 0.3;
+  playerMesh.scale.setScalar(scale);
+  if (dev.ghostmode) {
+    playerMat.uniforms.uOpacity.value = 0.15;
+    playerMat.transparent = true; playerMat.needsUpdate = true;
+  } else {
+    playerMat.uniforms.uOpacity.value = 1.0;
+    playerMat.transparent = false; playerMat.needsUpdate = true;
+  }
+}
+function applyObstacleAppearance() {
+  obMat.transparent = dev.obsInvisible;
+  obMat.opacity = dev.obsInvisible ? 0.15 : 1.0;
+}
+function applyCameraPreset() {
+  const presets = {
+    default: { pos: [0, 4.3, 9.5], look: [0, 1.3, -11] },
+    first: { pos: [0, 1.5, 2], look: [0, 1.3, -20] },
+    third: { pos: [0, 5, 12], look: [0, 1.3, -15] },
+    top: { pos: [0, 20, 0.1], look: [0, 0, -20] },
+    side: { pos: [10, 3, -5], look: [0, 1.3, -15] },
+    cinematic: { pos: [0, 6, 15], look: [0, 1.5, -20] }
+  };
+  const p = presets[dev.cameraMode] || presets.default;
+  _camBasePos.set(p.pos[0] + dev.camX, p.pos[1] + dev.camY - 4.3, p.pos[2]);
+  dev.camLook = { x: p.look[0], y: p.look[1], z: p.look[2] };
+  camera.position.copy(_camBasePos);
+  camera.fov = 72 / dev.camZoom;
+  camera.updateProjectionMatrix();
+  camera.lookAt(dev.camLook.x, dev.camLook.y, dev.camLook.z);
+}
+function applyDifficulty() {
+  const presets = {
+    easy: { speedMul: 0.75, obsfreq: 0.5, shieldCd: 5 },
+    normal: { speedMul: 1.0, obsfreq: 1.0, shieldCd: 15 },
+    hard: { speedMul: 1.3, obsfreq: 1.5, shieldCd: 20 },
+    insane: { speedMul: 1.7, obsfreq: 2.5, shieldCd: 25 }
+  };
+  const p = presets[dev.difficulty] || presets.normal;
+  dev.speedMultiplier = p.speedMul;
+  dev.obsfreq = p.obsfreq;
+  dev.shieldCooldownTime = p.shieldCd;
 }
 
-/* ═══════ DEV CONSOLE ═══════ */
+/* ═══════ AUTH ═══════ */
 const DEV_PASSWORD = 'Mms251067!?.';
-const COOKIE_NAME = 'neon_dev_auth';
-const COOKIE_DAYS = 30;
+const COOKIE_NAME = 'neon_dev_auth', COOKIE_DAYS = 30;
+function devHash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0; } return h.toString(16).padStart(8, '0'); }
+function setCookie(n, v, d) { const e = new Date(); e.setTime(e.getTime() + d * 86400000); document.cookie = n + '=' + encodeURIComponent(v) + '; expires=' + e.toUTCString() + '; path=/; SameSite=Lax'; }
+function getCookie(n) { const p = document.cookie.split(';'); for (let i = 0; i < p.length; i++) { const c = p[i].trim(); const eq = c.indexOf('='); if (eq > 0 && c.slice(0, eq) === n) return decodeURIComponent(c.slice(eq + 1)); } return null; }
+function deleteCookie(n) { document.cookie = n + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax'; }
+function isDevAuthorized() { const e = devHash(DEV_PASSWORD); if (getCookie(COOKIE_NAME) === e) return true; try { if (localStorage.getItem(COOKIE_NAME) === e) return true; } catch {} return false; }
+function saveAuth() { const h = devHash(DEV_PASSWORD); setCookie(COOKIE_NAME, h, COOKIE_DAYS); try { localStorage.setItem(COOKIE_NAME, h); } catch {} }
+function clearAuth() { deleteCookie(COOKIE_NAME); try { localStorage.removeItem(COOKIE_NAME); } catch {} }
 
-function devHash(s) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i); h = (h * 0x01000193) >>> 0;
-  }
-  return h.toString(16).padStart(8, '0');
-}
-function setCookie(name, value, days) {
-  const exp = new Date(); exp.setTime(exp.getTime() + days * 86400000);
-  document.cookie = name + '=' + encodeURIComponent(value) + '; expires=' + exp.toUTCString() + '; path=/; SameSite=Lax';
-}
-function getCookie(name) {
-  const parts = document.cookie.split(';');
-  for (let i = 0; i < parts.length; i++) {
-    const c = parts[i].trim(); const eq = c.indexOf('=');
-    if (eq > 0 && c.slice(0, eq) === name) return decodeURIComponent(c.slice(eq + 1));
-  }
-  return null;
-}
-function deleteCookie(name) { document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax'; }
-function isDevAuthorized() {
-  const exp = devHash(DEV_PASSWORD);
-  if (getCookie(COOKIE_NAME) === exp) return true;
-  try { if (localStorage.getItem(COOKIE_NAME) === exp) return true; } catch {}
-  return false;
-}
-function saveAuth() {
-  const h = devHash(DEV_PASSWORD);
-  setCookie(COOKIE_NAME, h, COOKIE_DAYS);
-  try { localStorage.setItem(COOKIE_NAME, h); } catch {}
-}
-function clearAuth() {
-  deleteCookie(COOKIE_NAME);
-  try { localStorage.removeItem(COOKIE_NAME); } catch {}
-}
-
-const elDevTrigger = document.getElementById('devTrigger');
-const elDevTriggerMenu = document.getElementById('devTriggerMenu');
-const elDevPass = document.getElementById('devPass');
-const elPassInput = document.getElementById('passInput');
-const elPassToggle = document.getElementById('passToggle');
-const elPassSubmit = document.getElementById('passSubmit');
-const elPassCancel = document.getElementById('passCancel');
-const elDevConsole = document.getElementById('devConsole');
-const elDevInput = document.getElementById('devInput');
-const elDevLog = document.getElementById('devLog');
-const elDevClose = document.getElementById('devClose');
-const elDevHelp = document.getElementById('devHelp');
-const elDevHints = document.getElementById('devHints');
-const elDevCtxLabel = document.getElementById('devCtxLabel');
-const elCheatWarn = document.getElementById('cheatWarn');
-const elCheatOk = document.getElementById('cheatOk');
-const elCheatCancel = document.getElementById('cheatCancel');
-const elCheatDontShowChk = document.getElementById('cheatDontShowChk');
+const elDevTrigger = document.getElementById('devTrigger'), elDevTriggerMenu = document.getElementById('devTriggerMenu');
+const elDevPass = document.getElementById('devPass'), elPassInput = document.getElementById('passInput');
+const elPassToggle = document.getElementById('passToggle'), elPassSubmit = document.getElementById('passSubmit');
+const elPassCancel = document.getElementById('passCancel'), elDevConsole = document.getElementById('devConsole');
+const elDevInput = document.getElementById('devInput'), elDevLog = document.getElementById('devLog');
+const elDevClose = document.getElementById('devClose'), elDevHelp = document.getElementById('devHelp');
+const elDevHints = document.getElementById('devHints'), elDevCtxLabel = document.getElementById('devCtxLabel');
+const elCheatWarn = document.getElementById('cheatWarn'), elCheatOk = document.getElementById('cheatOk');
+const elCheatCancel = document.getElementById('cheatCancel'), elCheatDontShowChk = document.getElementById('cheatDontShowChk');
 
 const devHistory = [];
 let devHistIdx = 0, passVisible = false;
 let consoleOpenedFrom = 'menu', autoResumeOnClose = false;
 let pendingExec = null;
 
-function currentCtx() {
-  if (gameState === 'play') return 'play';
-  if (gameState === 'paused') return 'pause';
-  return 'menu';
-}
+function currentCtx() { if (gameState === 'play') return 'play'; if (gameState === 'paused') return 'pause'; return 'menu'; }
 
-const A = ['menu','pause','play'];
-const PP = ['pause','play'];
-const MP = ['menu','pause'];
+const A = ['menu','pause','play'], PP = ['pause','play'], MP = ['menu','pause'];
 
 const DEV_COMMANDS = [
-  { cmd:'help', desc:'список команд', ctx:A },
-  { cmd:'reset', desc:'сбросить все dev-флаги', ctx:A },
-  { cmd:'clear', desc:'очистить лог', ctx:A },
-  { cmd:'profile', desc:'FPS, draw calls, треугольники', ctx:A },
-  { cmd:'logout', desc:'удалить cookie', ctx:A },
+  { cmd:'help', desc:'список команд', ctx:A }, { cmd:'reset', desc:'сбросить все dev-флаги', ctx:A },
+  { cmd:'clear', desc:'очистить лог', ctx:A }, { cmd:'profile', desc:'FPS, draw calls, треугольники', ctx:A },
+  { cmd:'logout', desc:'удалить cookie', ctx:A }, { cmd:'forget <cmd|all>', desc:'удалить из persist', ctx:A },
+  { cmd:'persist', desc:'список persist-команд', ctx:A },
   { cmd:'god', desc:'бессмертие (ломает препятствия)', ctx:A },
-  { cmd:'noclip', desc:'сквозь препятствия (без реакции)', ctx:A },
+  { cmd:'noclip', desc:'сквозь препятствия', ctx:A },
   { cmd:'noobs', desc:'выключить препятствия', ctx:A },
   { cmd:'kill', desc:'мгновенный game over', ctx:PP },
   { cmd:'tp <0|1|2>', desc:'телепорт в полосу', ctx:PP },
   { cmd:'jump <v>', desc:'сила прыжка (15.5)', ctx:A },
-  { cmd:'ghost', desc:'игрок полупрозрачный', ctx:A },
+  { cmd:'gravity <v>', desc:'гравитация (-62)', ctx:A },
+  { cmd:'moon [on/off]', desc:'низкая гравитация', ctx:A },
+  { cmd:'rolltime <sec>', desc:'длительность переката', ctx:A },
+  { cmd:'hitbox <scale>', desc:'масштаб хитбокса (0.5-2)', ctx:A },
+  { cmd:'size <v>', desc:'размер игрока', ctx:A },
+  { cmd:'bighead [on/off]', desc:'игрок огромный', ctx:A },
+  { cmd:'tiny [on/off]', desc:'игрок крошечный', ctx:A },
+  { cmd:'ghostmode [on/off]', desc:'игрок невидим', ctx:A },
+  { cmd:'invertcontrols [on/off]', desc:'инверсия A/D', ctx:A },
+  { cmd:'mirror [on/off]', desc:'зеркальное управление', ctx:A },
+  { cmd:'invincible <sec>', desc:'неуязвимость на N сек', ctx:A },
+  { cmd:'ghost', desc:'полупрозрачный игрок', ctx:A },
   { cmd:'trail', desc:'след за игроком', ctx:A },
   { cmd:'autoplay', desc:'автоигра (бот)', ctx:A },
-  { cmd:'speed <множитель>', desc:'множитель скорости', ctx:A },
+  { cmd:'speed <mult>', desc:'множитель скорости', ctx:A },
   { cmd:'slowmo <x>', desc:'таймскейл', ctx:A },
+  { cmd:'turbo [on/off]', desc:'×3 скорости', ctx:A },
+  { cmd:'difficulty <easy|normal|hard|insane>', desc:'пресет сложности', ctx:A },
+  { cmd:'wave <N>', desc:'прокрутить N метров', ctx:PP },
+  { cmd:'timelimit <sec>', desc:'лимит времени (0=∞)', ctx:A },
   { cmd:'coins <N>', desc:'установить монеты', ctx:PP },
   { cmd:'score <N>', desc:'установить очки', ctx:PP },
   { cmd:'inf coins', desc:'бесконечные монеты', ctx:A },
   { cmd:'disable coins', desc:'выключить сбор монет', ctx:A },
   { cmd:'coincolor <#hex>', desc:'цвет монет', ctx:A },
-  { cmd:'coindensity <mult>', desc:'плотность монет (0.1-5)', ctx:A },
-  { cmd:'color <target> <#hex>', desc:'цвет объекта (colors)', ctx:A },
-  { cmd:'colors', desc:'показать текущую палитру', ctx:A },
-  { cmd:'rain <N>', desc:'спавн N монет впереди', ctx:PP },
+  { cmd:'coindensity <mult>', desc:'плотность монет', ctx:A },
+  { cmd:'coinvalue <N>', desc:'очки за монету', ctx:A },
+  { cmd:'coinradius <val>', desc:'радиус сбора монет', ctx:A },
+  { cmd:'coinghost [on/off]', desc:'монеты сквозь препятствия', ctx:A },
+  { cmd:'pickuprate <0..1>', desc:'частота спавна бонусов', ctx:A },
+  { cmd:'color <target> <#hex>', desc:'цвет объекта', ctx:A },
+  { cmd:'colors', desc:'показать палитру', ctx:A },
+  { cmd:'rain <N>', desc:'спавн N монет', ctx:PP },
   { cmd:'inf magnet', desc:'бесконечный магнит', ctx:A },
   { cmd:'inf x2', desc:'бесконечные ×2', ctx:A },
   { cmd:'inf shield', desc:'бесконечный щит', ctx:A },
-  { cmd:'buff magnet <сек>', desc:'магнит на N секунд', ctx:PP },
-  { cmd:'buff x2 <сек>', desc:'×2 на N секунд', ctx:PP },
-  { cmd:'buff shield <сек>', desc:'щит на N секунд', ctx:PP },
-  { cmd:'magnetradius <r>', desc:'радиус магнита (≈10.5)', ctx:A },
+  { cmd:'buff magnet <сек>', desc:'магнит на N сек', ctx:PP },
+  { cmd:'buff x2 <сек>', desc:'×2 на N сек', ctx:PP },
+  { cmd:'buff shield <сек>', desc:'щит на N сек', ctx:PP },
+  { cmd:'bufftime <magnet|x2|shield> <sec>', desc:'длительность баффа', ctx:A },
+  { cmd:'forcebuff <magnet|x2>', desc:'мгновенно дать бафф', ctx:PP },
+  { cmd:'magnetradius <r>', desc:'радиус магнита', ctx:A },
   { cmd:'spawn magnet', desc:'магнит в полосе', ctx:PP },
   { cmd:'spawn x2', desc:'×2 в полосе', ctx:PP },
   { cmd:'clearcd', desc:'сбросить КД щита', ctx:PP },
-  { cmd:'shieldcd <sec|on|off>', desc:'КД щита: секунды / вкл / выкл', ctx:A },
+  { cmd:'shieldcd <sec|on|off>', desc:'КД щита', ctx:A },
+  { cmd:'shieldradius <val>', desc:'размер сферы щита', ctx:A },
+  { cmd:'shieldopacity <0..1>', desc:'прозрачность щита', ctx:A },
   { cmd:'disable shield', desc:'выключить щит', ctx:A },
-  { cmd:'cam <z>', desc:'позиция камеры по Z', ctx:MP },
-  { cmd:'fov <deg>', desc:'угол обзора (72)', ctx:MP },
-  { cmd:'bg <#hex>', desc:'цвет фона/тумана', ctx:MP },
-  { cmd:'hud', desc:'скрыть/показать HUD', ctx:A },
+  { cmd:'spawnobs <type> <lane>', desc:'заспавнить препятствие', ctx:PP },
+  { cmd:'clearobs', desc:'убрать препятствия', ctx:PP },
+  { cmd:'obsfreq <0..3>', desc:'частота спавна', ctx:A },
+  { cmd:'obssize <val>', desc:'масштаб препятствий', ctx:A },
+  { cmd:'obsinvisible [on/off]', desc:'невидимые препятствия', ctx:A },
+  { cmd:'obsglow [on/off]', desc:'свечение препятствий', ctx:A },
+  { cmd:'obsjump [on/off]', desc:'прыгающие препятствия', ctx:A },
+  { cmd:'obsmove [on/off]', desc:'движущиеся препятствия', ctx:A },
+  { cmd:'obsrotate [on/off]', desc:'вращающиеся препятствия', ctx:A },
+  { cmd:'obstrail [on/off]', desc:'след препятствий', ctx:A },
+  { cmd:'fog <near> <far>', desc:'плотность тумана', ctx:MP },
+  { cmd:'skybox <#hex|off>', desc:'цвет неба', ctx:MP },
+  { cmd:'starfield [on/off]', desc:'звёзды', ctx:A },
+  { cmd:'gridspeed <val>', desc:'скорость сетки', ctx:A },
+  { cmd:'groundpattern <grid|lines|hex|dots>', desc:'паттерн пола', ctx:MP },
+  { cmd:'side [on/off]', desc:'боковые столбы', ctx:A },
+  { cmd:'sidedensity <val>', desc:'плотность столбов', ctx:A },
+  { cmd:'weather <clear|rain|snow|sandstorm>', desc:'погода', ctx:MP },
+  { cmd:'timeofday <day|dusk|night>', desc:'освещение', ctx:MP },
+  { cmd:'grayscale [on/off]', desc:'ч/б', ctx:A },
+  { cmd:'invert [on/off]', desc:'инверсия цветов', ctx:A },
+  { cmd:'scanlines [on/off]', desc:'ретро-линии', ctx:A },
+  { cmd:'glitch <0..1>', desc:'глитч', ctx:A },
+  { cmd:'neon <0..2>', desc:'яркость неона', ctx:A },
+  { cmd:'vignette <0..1>', desc:'виньетка', ctx:A },
+  { cmd:'wireframe [on/off]', desc:'каркас', ctx:A },
+  { cmd:'rainbow [on/off]', desc:'радуга', ctx:A },
+  { cmd:'disco [on/off]', desc:'цвета в такт', ctx:A },
+  { cmd:'chaos [on/off]', desc:'случайные цвета/скорость', ctx:A },
+  { cmd:'camera <first|third|top|side|cinematic|default>', desc:'режим камеры', ctx:MP },
+  { cmd:'camx <v>', desc:'смещение камеры X', ctx:MP },
+  { cmd:'camy <v>', desc:'смещение камеры Y', ctx:MP },
+  { cmd:'shake <0..1>', desc:'тряска', ctx:A },
+  { cmd:'zoom <val>', desc:'зум', ctx:MP },
+  { cmd:'freeze [on/off]', desc:'заморозить камеру', ctx:MP },
+  { cmd:'lookat <x> <y> <z>', desc:'точка взгляда', ctx:MP },
+  { cmd:'hudpos <top|bottom>', desc:'позиция HUD', ctx:A },
+  { cmd:'hudscale <val>', desc:'масштаб HUD', ctx:A },
+  { cmd:'hidehud <score|coins|buffs|all|show>', desc:'скрыть части HUD', ctx:A },
+  { cmd:'fontsize <val>', desc:'размер шрифта', ctx:A },
+  { cmd:'theme <dark|neon|minimal>', desc:'тема UI', ctx:A },
+  { cmd:'hud', desc:'скрыть/показать весь HUD', ctx:A },
   { cmd:'fps', desc:'счётчик FPS', ctx:A },
-  { cmd:'music', desc:'музыка (вкл/выкл)', ctx:A },
+  { cmd:'musictempo <bpm>', desc:'BPM', ctx:A },
+  { cmd:'musicvol <0..1>', desc:'громкость музыки', ctx:A },
+  { cmd:'sfxvol <0..1>', desc:'громкость эффектов', ctx:A },
+  { cmd:'musicstyle <arp|bass|pad|off>', desc:'стиль музыки', ctx:A },
+  { cmd:'music', desc:'музыка вкл/выкл', ctx:A },
+  { cmd:'testnote <freq> <sec>', desc:'тест звука', ctx:A },
+  { cmd:'disable sound', desc:'выключить звук', ctx:A },
+  { cmd:'hitboxes [on/off]', desc:'хитбоксы', ctx:A },
+  { cmd:'coords', desc:'координаты', ctx:A },
+  { cmd:'speedof', desc:'текущая скорость', ctx:A },
+  { cmd:'dump <player|world|all>', desc:'дамп состояния', ctx:A },
+  { cmd:'debuginfo [on/off]', desc:'доп. отладка', ctx:A },
+  { cmd:'benchmark <sec>', desc:'прогон FPS', ctx:A },
+  { cmd:'step', desc:'покадровый режим (Space)', ctx:PP },
+  { cmd:'eval <js>', desc:'выполнить JS', ctx:A },
+  { cmd:'export', desc:'скачать рекорды', ctx:A },
+  { cmd:'import', desc:'загрузить рекорды', ctx:A },
+  { cmd:'clearrecords', desc:'очистить рекорды', ctx:A },
+  { cmd:'resetall', desc:'полный сброс', ctx:A },
+  { cmd:'keybind <action> <key>', desc:'переназначить клавишу', ctx:A },
+  { cmd:'macro save <name>', desc:'сохранить макрос', ctx:A },
+  { cmd:'macro play <name>', desc:'запустить макрос', ctx:A },
+  { cmd:'macro list', desc:'список макросов', ctx:A },
+  { cmd:'macro delete <name>', desc:'удалить макрос', ctx:A },
+  { cmd:'loop <N> <cmd>', desc:'повторить N раз', ctx:A },
+  { cmd:'delay <sec> <cmd>', desc:'отложенная команда', ctx:A },
+  { cmd:'if <cond> then <cmd>', desc:'условная команда', ctx:A },
   { cmd:'title <text>', desc:'заголовок вкладки', ctx:A },
-  { cmd:'lang <ru|en>', desc:'язык HUD', ctx:A },
-  { cmd:'disable sound', desc:'выключить звук', ctx:A }
+  { cmd:'lang <ru|en>', desc:'язык HUD', ctx:A }
 ];
 
 const CTX_LABEL = { menu:'MENU', pause:'PAUSE', play:'PLAY' };
 const CTX_COLOR = { menu:'#00e5ff', pause:'#ffd21e', play:'#ff2fb0' };
 
 const HARMFUL_CMDS = new Set([
-  'god','noclip','noobs','inf','buff','speed','slowmo',
-  'coins','score','tp','rain','spawn','clearcd',
-  'autoplay','magnetradius','jump','coindensity','shieldcd'
+  'god','noclip','noobs','inf','buff','speed','slowmo','coins','score','tp','rain','spawn','clearcd',
+  'autoplay','magnetradius','jump','coindensity','shieldcd','wave','turbo','invincible','forcebuff',
+  'spawnobs','coinvalue','coinradius','pickuprate','difficulty','timelimit'
 ]);
-
 function isCommandHarmful(cmd, args) {
   if (!HARMFUL_CMDS.has(cmd)) return false;
   if (cmd === 'shieldcd') {
@@ -1283,26 +1319,21 @@ function isCommandHarmful(cmd, args) {
     if (sub === 'on') return false;
     if (sub === 'off') return true;
     const v = parseFloat(sub);
-    if (!isFinite(v)) return false;
-    return v < BOARD_CD_TIME;
+    return isFinite(v) && v < BOARD_CD_TIME;
   }
+  if (cmd === 'difficulty') return args[0] !== 'normal' && args[0] !== 'easy';
   return true;
 }
 
 const COLOR_TARGETS = {
-  ground: () => scene.fog.color,
-  grid: () => groundMat.uniforms.uGridColor.value,
+  ground: () => scene.fog.color, grid: () => groundMat.uniforms.uGridColor.value,
   lane: () => groundMat.uniforms.uLaneColor.value,
   player: () => playerMat.uniforms.uBodyColor.value,
   playerEdge: () => playerMat.uniforms.uEdgeColor.value,
-  coin: () => dev.coinColor,
-  obs0: () => dev.obsColors[0],
-  obs1: () => dev.obsColors[1],
-  obs2: () => dev.obsColors[2],
-  magnet: () => dev.puColors[0],
-  x2: () => dev.puColors[1],
-  shield: () => shieldMat.color,
-  side: () => dev.sideColor
+  coin: () => dev.coinColor, obs0: () => dev.obsColors[0],
+  obs1: () => dev.obsColors[1], obs2: () => dev.obsColors[2],
+  magnet: () => dev.puColors[0], x2: () => dev.puColors[1],
+  shield: () => dev.shieldColor, side: () => dev.sideColor
 };
 
 function devPrint(text, cls = '') {
@@ -1316,11 +1347,8 @@ function devPrintRich(parts, cls = '') {
   const line = document.createElement('div');
   if (cls) line.className = cls;
   for (const [t, c] of parts) {
-    if (c) {
-      const s = document.createElement('span'); s.className = c; s.textContent = t; line.appendChild(s);
-    } else {
-      line.appendChild(document.createTextNode(t));
-    }
+    if (c) { const s = document.createElement('span'); s.className = c; s.textContent = t; line.appendChild(s); }
+    else line.appendChild(document.createTextNode(t));
   }
   elDevLog.appendChild(line);
   elDevLog.scrollTop = elDevLog.scrollHeight;
@@ -1335,29 +1363,22 @@ function updateHints() {
   elDevHints.innerHTML = '';
   let list = DEV_COMMANDS.filter(c => c.ctx.includes(consoleOpenedFrom));
   if (q) list = list.filter(c => c.cmd.toLowerCase().startsWith(q));
-  if (!list.length) {
-    const none = document.createElement('div');
-    none.className = 'dev-hint none'; none.textContent = '— нет совпадений —';
-    elDevHints.appendChild(none); return;
-  }
+  if (!list.length) { const n = document.createElement('div'); n.className = 'dev-hint none'; n.textContent = '— нет совпадений —'; elDevHints.appendChild(n); return; }
   list.slice(0, 10).forEach(entry => {
     const row = document.createElement('div'); row.className = 'dev-hint';
     const cmdEl = document.createElement('b');
     const parts = entry.cmd.split(/(<[^>]+>)/g);
     parts.forEach(p => {
-      if (p.startsWith('<') && p.endsWith('>')) {
-        const argEl = document.createElement('i'); argEl.textContent = p; cmdEl.appendChild(argEl);
-      } else cmdEl.appendChild(document.createTextNode(p));
+      if (p.startsWith('<') && p.endsWith('>')) { const a = document.createElement('i'); a.textContent = p; cmdEl.appendChild(a); }
+      else cmdEl.appendChild(document.createTextNode(p));
     });
     const descEl = document.createElement('span'); descEl.textContent = entry.desc;
     row.appendChild(cmdEl); row.appendChild(descEl);
     row.addEventListener('click', () => {
       elDevInput.value = entry.cmd; elDevInput.focus();
-      const start = entry.cmd.indexOf('<');
-      if (start >= 0) {
-        const end = entry.cmd.indexOf('>', start) + 1;
-        elDevInput.setSelectionRange(start, end);
-      } else elDevInput.setSelectionRange(entry.cmd.length, entry.cmd.length);
+      const s = entry.cmd.indexOf('<');
+      if (s >= 0) elDevInput.setSelectionRange(s, entry.cmd.indexOf('>', s) + 1);
+      else elDevInput.setSelectionRange(entry.cmd.length, entry.cmd.length);
       updateHints();
     });
     elDevHints.appendChild(row);
@@ -1369,6 +1390,7 @@ elDevInput.addEventListener('focus', updateHints);
 elDevHelp.addEventListener('click', () => { SFX.click(); printFullHelp(); });
 function printFullHelp() {
   devPrint('─── СПРАВКА (' + CTX_LABEL[consoleOpenedFrom] + ') ───', 'info');
+  devPrint('💾 Добавьте "forever" в конец ЛЮБОЙ команды — она сохранится навсегда.', 'info');
   DEV_COMMANDS.filter(c => c.ctx.includes(consoleOpenedFrom)).forEach(entry => {
     const parts = entry.cmd.split(/(<[^>]+>)/g);
     const line = [];
@@ -1381,14 +1403,10 @@ function printFullHelp() {
     devPrintRich(line);
   });
   devPrint('Цвета: ground, grid, lane, player, playerEdge, coin, obs0, obs1, obs2, magnet, x2, shield, side', 'info');
-  devPrint('Tab — автодополнение, клик по строке — вставить, ↑/↓ — история, / — открыть/закрыть.', 'info');
+  devPrint('Tab — автодополнение, клик — вставить, ↑/↓ — история, / — открыть/закрыть.', 'info');
 }
 
-function setPassVisible(v) {
-  passVisible = v;
-  elPassInput.type = v ? 'text' : 'password';
-  elPassToggle.textContent = v ? '🙈' : '👁';
-}
+function setPassVisible(v) { passVisible = v; elPassInput.type = v ? 'text' : 'password'; elPassToggle.textContent = v ? '🙈' : '👁'; }
 elPassToggle.addEventListener('click', () => { SFX.click(); setPassVisible(!passVisible); });
 
 function handleDevOpen() {
@@ -1399,10 +1417,8 @@ function handleDevOpen() {
   if (wasPlaying) pauseGame();
   if (dev.active || isDevAuthorized()) { openConsole(); return; }
   elDevPass.classList.remove('hide');
-  elPassInput.value = '';
-  setPassVisible(false);
-  elPassInput.style.borderColor = '';
-  elPassInput.style.boxShadow = '';
+  elPassInput.value = ''; setPassVisible(false);
+  elPassInput.style.borderColor = ''; elPassInput.style.boxShadow = '';
   setTimeout(() => elPassInput.focus(), 60);
 }
 elDevTrigger.addEventListener('click', handleDevOpen);
@@ -1418,35 +1434,26 @@ elPassCancel.addEventListener('click', () => {
 function openConsole() {
   elDevConsole.classList.remove('hide');
   dev.active = true;
-  updateCtxLabel();
-  updateMenuHint();
+  updateCtxLabel(); updateMenuHint();
   if (!elDevLog.dataset.init) {
     elDevLog.dataset.init = '1';
     devPrint('Доступ разрешён. Контекст: ' + CTX_LABEL[consoleOpenedFrom] + '. "help" или "?".', 'info');
+    devPrint('💡 Команда + "forever" = сохранение навсегда.', 'info');
   } else devPrint('Контекст: ' + CTX_LABEL[consoleOpenedFrom] + '.', 'info');
-  elDevInput.focus();
-  updateHints();
+  elDevInput.focus(); updateHints();
 }
 function tryPass() {
-  if (elPassInput.value === DEV_PASSWORD) {
-    closePass(); saveAuth(); openConsole();
-    devPrint('✓ Доступ сохранён на ' + COOKIE_DAYS + ' дней. "logout" — сброс.', 'ok');
-  } else {
-    SFX.error();
-    elPassInput.value = '';
-    elPassInput.style.borderColor = '#ff2255';
-    elPassInput.style.boxShadow = '0 0 12px rgba(255,34,85,.5)';
+  if (elPassInput.value === DEV_PASSWORD) { closePass(); saveAuth(); openConsole(); devPrint('✓ Доступ сохранён на ' + COOKIE_DAYS + ' дней.', 'ok'); }
+  else {
+    SFX.error(); elPassInput.value = '';
+    elPassInput.style.borderColor = '#ff2255'; elPassInput.style.boxShadow = '0 0 12px rgba(255,34,85,.5)';
     setTimeout(() => { elPassInput.style.borderColor = ''; elPassInput.style.boxShadow = ''; }, 650);
   }
 }
 elPassSubmit.addEventListener('click', tryPass);
 elPassInput.addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); tryPass(); }
-  else if (e.key === 'Escape') {
-    closePass();
-    if (autoResumeOnClose && gameState === 'paused') resumeGame();
-    autoResumeOnClose = false;
-  }
+  else if (e.key === 'Escape') { closePass(); if (autoResumeOnClose && gameState === 'paused') resumeGame(); autoResumeOnClose = false; }
 });
 elDevClose.addEventListener('click', () => {
   SFX.click(); elDevConsole.classList.add('hide');
@@ -1454,56 +1461,42 @@ elDevClose.addEventListener('click', () => {
   autoResumeOnClose = false;
 });
 
-function showCheatWarn() {
-  elDevInput.blur();
-  elCheatDontShowChk.checked = false;
-  elCheatWarn.classList.remove('hide');
-  setTimeout(() => elCheatOk.focus(), 60);
-}
+function showCheatWarn() { elDevInput.blur(); elCheatDontShowChk.checked = false; elCheatWarn.classList.remove('hide'); setTimeout(() => elCheatOk.focus(), 60); }
 function cheatConfirm() {
-  if (elCheatDontShowChk.checked) {
-    dev.cheatDontShow = true;
-    try { localStorage.setItem('neon-cheat-dontshow', '1'); } catch {}
-  }
-  runIsCheat = true;
-  updateCheatBadge();
-  elCheatWarn.classList.add('hide');
-  if (pendingExec) {
-    actuallyRunCommand(pendingExec.cmd, pendingExec.args);
-    pendingExec = null;
-  }
+  if (elCheatDontShowChk.checked) { dev.cheatDontShow = true; try { localStorage.setItem('neon-cheat-dontshow', '1'); } catch {} }
+  runIsCheat = true; updateCheatBadge(); elCheatWarn.classList.add('hide');
+  if (pendingExec) { actuallyRunCommand(pendingExec.cmd, pendingExec.args); pendingExec = null; }
   SFX.click();
 }
-function cheatCancel() {
-  elCheatWarn.classList.add('hide');
-  pendingExec = null;
-  devPrint('Команда отменена — рекорд не затронут.', 'info');
-  SFX.click();
-}
+function cheatCancel() { elCheatWarn.classList.add('hide'); pendingExec = null; devPrint('Отменено.', 'info'); SFX.click(); }
 elCheatOk.addEventListener('click', cheatConfirm);
 elCheatCancel.addEventListener('click', cheatCancel);
 
 function devParseArgs(s) { return s.trim().split(/\s+/).filter(Boolean); }
-function parseHexColor(str) {
-  if (!str) return null;
-  let s = str.trim();
-  if (s.startsWith('#')) s = s.slice(1);
-  if (!/^[0-9a-fA-F]{6}$/.test(s)) return null;
-  return parseInt(s, 16);
-}
+function parseHexColor(str) { if (!str) return null; let s = str.trim(); if (s.startsWith('#')) s = s.slice(1); if (!/^[0-9a-fA-F]{6}$/.test(s)) return null; return parseInt(s, 16); }
 
 function devProcessCommand(raw) {
-  const tokens = devParseArgs(raw);
+  let tokens = devParseArgs(raw);
   if (!tokens.length) return;
   devPrint('> ' + raw, 'cmd');
+
+  let isForever = false;
+  if (tokens[tokens.length - 1].toLowerCase() === 'forever') { isForever = true; tokens.pop(); }
+  if (tokens[0] && tokens[0].toLowerCase() === 'forever') { isForever = true; tokens.shift(); }
+  if (!tokens.length) { devPrint('Ошибка: пустая команда после forever', 'err'); return; }
+
   const cmd = tokens[0].toLowerCase();
   const args = tokens.slice(1);
 
-  const allowed = DEV_COMMANDS.filter(c => c.ctx.includes(consoleOpenedFrom))
-    .some(c => c.cmd.split(/\s/)[0] === cmd);
-  if (!allowed) {
-    devPrint('Команда "' + cmd + '" недоступна в контексте ' + CTX_LABEL[consoleOpenedFrom], 'err');
-    return;
+  const noForeverCmds = ['help','clear','logout','forget','persist','macro','if','loop','delay','restart','wave','spawnobs','clearobs','forcebuff','testnote','benchmark','pause','resume','kill','coords','speedof','dump','profile','eval','export','import','clearrecords','resetall','step','reset'];
+
+  const allowed = DEV_COMMANDS.filter(c => c.ctx.includes(consoleOpenedFrom)).some(c => c.cmd.split(/\s/)[0] === cmd);
+  if (!allowed) { devPrint('Команда "' + cmd + '" недоступна в контексте ' + CTX_LABEL[consoleOpenedFrom], 'err'); return; }
+
+  if (isForever && !noForeverCmds.includes(cmd)) {
+    const norm = tokens.join(' ');
+    savePersistCmd(norm);
+    devPrint('💾 Сохранено в persist: ' + norm, 'forever');
   }
 
   const isHarmful = isCommandHarmful(cmd, args);
@@ -1513,382 +1506,483 @@ function devProcessCommand(raw) {
     return;
   }
   if (isHarmful) { runIsCheat = true; updateCheatBadge(); }
+
+  if (!['help','clear','forget','persist','macro'].includes(cmd)) {
+    dev.recentCmds.push(raw);
+    if (dev.recentCmds.length > 30) dev.recentCmds.shift();
+  }
+
   actuallyRunCommand(cmd, args);
 }
 
-function actuallyRunCommand(cmd, args) {
+function actuallyRunCommand(cmd, args, silent = false) {
+  const print = (t, c) => { if (!silent) devPrint(t, c); };
+  const arg0 = (args[0] || '').toLowerCase();
+  const toggle = (cur, arg) => {
+    const v = (arg || '').toLowerCase();
+    return v === 'off' ? false : (v === 'on' ? true : !cur);
+  };
+
   switch (cmd) {
     case 'help': printFullHelp(); break;
-    case 'god':
-      dev.immortal = !dev.immortal;
-      devPrint('God (бессмертие, ломает препятствия): ' + (dev.immortal?'ВКЛ':'ВЫКЛ'), 'ok'); break;
-    case 'noclip':
-      dev.noclip = !dev.noclip;
-      devPrint('Noclip (сквозь препятствия, без реакции): ' + (dev.noclip?'ВКЛ':'ВЫКЛ'), 'ok'); break;
-    case 'noobs':
-      dev.noObstacles = !dev.noObstacles;
-      if (dev.noObstacles) for (let t = 0; t < 3; t++)
-        for (let i = 0; i < OB_PER_TYPE; i++) obPools[t][i].active = false;
-      devPrint('Препятствия: ' + (dev.noObstacles?'ВЫКЛ':'ВКЛ'), 'ok'); break;
-    case 'kill':
-      if (gameState === 'menu' || gameState === 'over') { devPrint('Не в игре', 'err'); break; }
-      gameOver(); devPrint('Game over', 'ok'); break;
-    case 'tp': {
-      const v = parseInt(args[0], 10);
-      if (![0,1,2].includes(v)) { devPrint('Ошибка: полоса 0/1/2', 'err'); break; }
-      player.lane = v; player.x = LANE_X[v];
-      devPrint('Полоса ' + v, 'ok'); break;
-    }
-    case 'jump': {
-      const v = parseFloat(args[0]);
-      if (!isFinite(v) || v <= 0) { devPrint('Сила: ' + dev.jumpV, 'info'); break; }
-      dev.jumpV = v; devPrint('Сила прыжка: ' + v, 'ok'); break;
-    }
-    case 'ghost':
-      dev.ghost = !dev.ghost;
-      playerMat.uniforms.uOpacity.value = dev.ghost ? 0.35 : 1.0;
-      playerMat.transparent = dev.ghost; playerMat.needsUpdate = true;
-      devPrint('Ghost: ' + (dev.ghost?'ВКЛ':'ВЫКЛ'), 'ok'); break;
-    case 'trail':
-      dev.trail = !dev.trail; trailMesh.visible = dev.trail;
-      devPrint('Trail: ' + (dev.trail?'ВКЛ':'ВЫКЛ'), 'ok'); break;
-    case 'autoplay':
-      dev.autoplay = !dev.autoplay;
-      devPrint('Autoplay: ' + (dev.autoplay?'ВКЛ':'ВЫКЛ'), 'ok'); break;
-    case 'inf': {
-      const sub = (args[0] || '').toLowerCase();
-      if (sub === 'coins' || sub === 'money') {
-        dev.infiniteCoins = !dev.infiniteCoins;
-        devPrint('∞ монеты: ' + (dev.infiniteCoins?'ВКЛ':'ВЫКЛ'), 'ok');
-      } else if (sub === 'magnet') {
-        dev.infiniteBuffs.magnet = !dev.infiniteBuffs.magnet;
-        devPrint('∞ магнит: ' + (dev.infiniteBuffs.magnet?'ВКЛ':'ВЫКЛ'), 'ok');
-      } else if (sub === 'x2') {
-        dev.infiniteBuffs.x2 = !dev.infiniteBuffs.x2;
-        devPrint('∞ ×2: ' + (dev.infiniteBuffs.x2?'ВКЛ':'ВЫКЛ'), 'ok');
-      } else if (sub === 'shield' || sub === 'board') {
-        dev.infiniteBuffs.board = !dev.infiniteBuffs.board;
-        devPrint('∞ щит: ' + (dev.infiniteBuffs.board?'ВКЛ':'ВЫКЛ'), 'ok');
-      } else devPrint('Ошибка: coins/magnet/x2/shield', 'err');
-      break;
-    }
-    case 'buff': {
-      const sub = (args[0] || '').toLowerCase();
-      const dur = parseFloat(args[1]);
-      if (!isFinite(dur) || dur <= 0) { devPrint('Ошибка: buff <name> <sec>', 'err'); break; }
-      if (sub === 'magnet') { magnetTimer = Math.max(magnetTimer, dur); devPrint('Магнит ' + dur + 'с', 'ok'); }
-      else if (sub === 'x2') { x2Timer = Math.max(x2Timer, dur); devPrint('×2 ' + dur + 'с', 'ok'); }
-      else if (sub === 'shield' || sub === 'board') { boardActive = true; shieldBuffTime = dur; devPrint('Щит ' + dur + 'с', 'ok'); }
-      else devPrint('Ошибка: magnet/x2/shield', 'err');
-      break;
-    }
-    case 'speed': {
-      const v = parseFloat(args[0]);
-      if (!isFinite(v) || v <= 0) { devPrint('Скорость: ×' + dev.speedMultiplier, 'info'); break; }
-      dev.speedMultiplier = v; devPrint('Скорость: ×' + v, 'ok'); break;
-    }
-    case 'slowmo': {
-      const v = parseFloat(args[0]);
-      if (!isFinite(v) || v <= 0) { devPrint('Slowmo: ×' + dev.timeScale, 'info'); break; }
-      dev.timeScale = v; devPrint('TimeScale: ×' + v, 'ok'); break;
-    }
-    case 'coins': {
-      const v = parseInt(args[0], 10);
-      if (!isFinite(v) || v < 0) { devPrint('Ошибка: целое ≥ 0', 'err'); break; }
-      if (dev.infiniteCoins) { dev.infiniteCoins = false; devPrint('∞ монеты выкл', 'info'); }
-      coins = v; devPrint('Монеты: ' + v, 'ok'); break;
-    }
-    case 'score': {
-      const v = parseInt(args[0], 10);
-      if (!isFinite(v) || v < 0) { devPrint('Ошибка: целое ≥ 0', 'err'); break; }
-      score = v; devPrint('Очки: ' + v, 'ok'); break;
-    }
-    case 'coincolor': {
-      const c = parseHexColor(args[0]);
-      if (c === null) { devPrint('Ошибка: #RRGGBB', 'err'); break; }
-      dev.coinColor.setHex(c);
-      devPrint('Цвет монет: #' + c.toString(16).padStart(6,'0'), 'ok'); break;
-    }
-    case 'coindensity': {
-      const v = parseFloat(args[0]);
-      if (!isFinite(v) || v <= 0 || v > 5) {
-        devPrint('Плотность монет: ×' + dev.coinDensity, 'info'); break;
-      }
-      dev.coinDensity = v;
-      devPrint('Плотность монет: ×' + v, 'ok'); break;
-    }
-    case 'color': {
-      const target = (args[0] || '').toLowerCase();
-      const hex = parseHexColor(args[1]);
-      if (!COLOR_TARGETS[target]) {
-        devPrint('Цели: ' + Object.keys(COLOR_TARGETS).join(', '), 'err'); break;
-      }
-      if (hex === null) { devPrint('Ошибка: color <target> #RRGGBB', 'err'); break; }
-      COLOR_TARGETS[target]().setHex(hex);
-      if (target === 'ground') { renderer.setClearColor(hex, 1); groundMat.uniforms.uFogColor.value.setHex(hex); }
-      devPrint('Цвет ' + target + ': #' + hex.toString(16).padStart(6,'0'), 'ok'); break;
-    }
-    case 'colors': {
-      devPrint('─── ТЕКУЩАЯ ПАЛИТРА ───', 'info');
-      Object.keys(COLOR_TARGETS).forEach(k => {
-        const c = COLOR_TARGETS[k]();
-        devPrintRich([['color ' + k + ' ', 'ok'], ['#' + c.getHexString(), 'arg']]);
+    case 'reset':
+      Object.assign(dev, {
+        immortal: false, noclip: false, noObstacles: false, infiniteCoins: false,
+        speedMultiplier: 1, timeScale: 1, turbo: false, magnetR2: DEFAULT_MAGNET_R2,
+        jumpV: JUMP_V, gravity: GRAVITY_DEF, rollTime: 0.55, hitbox: 1.0, playerSize: 1.0,
+        invincibleUntil: 0, invincibleForever: false, gravity_moon: false, bighead: false, tiny: false,
+        invertControls: false, mirror: false, ghostmode: false, coinDensity: 1, coinValue: 10,
+        coinRadius: 1.05, coinGhost: false, pickuprate: 0.06, buffTimeMagnet: 8, buffTimeX2: 10,
+        buffTimeShield: 15, shieldRadius: 1.3, shieldOpacity: 0.28, obsfreq: 1.0, obsScale: 1.0,
+        obsInvisible: false, obsGlow: false, obsTrail: false, obsJump: false, obsMove: false, obsRotate: false,
+        fogNear: 40, fogFar: 150, skybox: null, gridspeed: 1.0, groundPattern: 'grid',
+        sideOn: true, sideDensity: 1.0, weather: 'clear', timeOfDay: 'night', starfield: false,
+        wireframe: false, grayscale: false, invertColors: false, scanlines: false, glitch: 0,
+        neonMult: 1.0, vignette: 0, rainbow: false, disco: false, chaos: false,
+        hudPos: 'top', hudScale: 1.0, fontSize: 1.0, theme: 'neon', hideScore: false, hideCoins: false, hideBuffs: false,
+        cameraMode: 'default', camX: 0, camY: 4.3, camShake: 0, camZoom: 1.0, freezeCam: false,
+        musicBPM: 90, musicVol: 1.0, sfxVol: 1.0, musicStyle: 'arp',
+        showFps: false, hitboxes: false, debugInfo: false, stepMode: false, stepAdvance: false,
+        timelimit: 0, elapsed: 0, shieldCooldownEnabled: true, shieldCooldownTime: BOARD_CD_TIME,
+        difficulty: 'normal'
       });
+      dev.infiniteBuffs = { magnet: false, x2: false, board: false };
+      dev.camLook = { x: 0, y: 1.3, z: -11 };
+      dev.coinColor.setHex(0xffd21e);
+      dev.obsColors[0].setHex(0xb026ff); dev.obsColors[1].setHex(0x00e5ff); dev.obsColors[2].setHex(0xff2255);
+      dev.puColors[0].setHex(0xff2fb0); dev.puColors[1].setHex(0xffd21e);
+      dev.sideColor.setHex(0x00ffc8); dev.shieldColor.setHex(0x00ffc8);
+      dev.playerColor.setHex(0x00e5ff); dev.playerEdge.setHex(0xffffff);
+      dev.gridColor.setHex(0x6b1aff); dev.laneColor.setHex(0x00d9ff); dev.ambientColor.setHex(0x1a0040);
+      elFps.style.display = 'none'; document.getElementById('setFps').checked = false;
+      trailMesh.visible = false; playerMat.uniforms.uOpacity.value = 1.0;
+      playerMat.transparent = false; playerMat.needsUpdate = true;
+      shieldBuffTime = 0; boardCooldown = 0;
+      starMesh.visible = false;
+      applyVisualFilters(); applyHudStyles(); applyFog(); applySkybox();
+      applyGroundPattern(); applySideVisibility(); applyShield(); applyWeather(); applyTimeOfDay();
+      applyWireframe(); applyPlayerAppearance(); applyObstacleAppearance(); applyCameraPreset();
+      print('Все dev-флаги сброшены', 'ok'); break;
+    case 'clear': elDevLog.innerHTML = ''; print('Лог очищен.', 'info'); break;
+    case 'logout': clearAuth(); dev.active = false; updateMenuHint(); elDevConsole.classList.add('hide'); print('Cookie очищены.', 'ok'); break;
+    case 'forget': {
+      const key = args[0] ? persistKey(args.join(' ')) : 'all';
+      const n = forgetCmd(key);
+      print('Удалено из persist (осталось: ' + n + ')', 'ok'); break;
+    }
+    case 'persist': {
+      const list = loadPersist();
+      if (!list.length) print('Persist пуст', 'info');
+      else { print('─── PERSIST ───', 'info'); list.forEach(c => devPrintRich([['  ' + c, 'forever']])); }
       break;
-    }
-    case 'rain': {
-      const v = parseInt(args[0], 10);
-      if (!isFinite(v) || v <= 0 || v > 200) { devPrint('Ошибка: 1..200', 'err'); break; }
-      let count = 0;
-      for (let i = 0; i < v; i++) {
-        const lane = randInt(3);
-        spawnCoin(LANE_X[lane], 0.9, -30 - i * 1.2);
-        count++;
-      }
-      devPrint('Заспавнено монет: ' + count, 'ok'); break;
-    }
-    case 'magnetradius': {
-      const v = parseFloat(args[0]);
-      if (!isFinite(v) || v <= 0) { devPrint('Радиус: ' + Math.sqrt(dev.magnetR2).toFixed(1), 'info'); break; }
-      dev.magnetR2 = v * v; devPrint('Радиус магнита: ' + v, 'ok'); break;
-    }
-    case 'spawn': {
-      const sub = (args[0] || '').toLowerCase();
-      if (sub === 'magnet') { spawnPowerup(0, player.lane, -12); devPrint('Магнит в полосе ' + player.lane, 'ok'); }
-      else if (sub === 'x2') { spawnPowerup(1, player.lane, -12); devPrint('×2 в полосе ' + player.lane, 'ok'); }
-      else devPrint('Ошибка: spawn magnet/x2', 'err');
-      break;
-    }
-    case 'clearcd': boardCooldown = 0; devPrint('КД щита сброшен', 'ok'); break;
-    case 'shieldcd': {
-      const sub = (args[0] || '').toLowerCase();
-      if (!sub) {
-        devPrint('КД щита: ' + (dev.shieldCooldownEnabled ? dev.shieldCooldownTime + 'с' : 'ВЫКЛ'), 'info');
-        break;
-      }
-      if (sub === 'off') {
-        dev.shieldCooldownEnabled = false;
-        boardCooldown = 0;
-        devPrint('КД щита: ВЫКЛ', 'ok');
-      } else if (sub === 'on') {
-        dev.shieldCooldownEnabled = true;
-        devPrint('КД щита: ВКЛ (' + dev.shieldCooldownTime + 'с)', 'ok');
-      } else {
-        const v = parseFloat(sub);
-        if (!isFinite(v) || v < 0 || v > 300) { devPrint('Ошибка: 0..300 / on / off', 'err'); break; }
-        dev.shieldCooldownTime = v;
-        dev.shieldCooldownEnabled = true;
-        devPrint('КД щита: ' + v + 'с', 'ok');
-      }
-      break;
-    }
-    case 'disable': {
-      const sub = (args[0] || '').toLowerCase();
-      if (sub === 'sound') {
-        dev.soundOff = !dev.soundOff; duckMusic(dev.soundOff);
-        devPrint('Звук: ' + (dev.soundOff?'ВЫКЛ':'ВКЛ'), 'ok');
-      } else if (sub === 'coins') {
-        dev.disableCoins = !dev.disableCoins;
-        devPrint('Сбор монет: ' + (dev.disableCoins?'ВЫКЛ':'ВКЛ'), 'ok');
-      } else if (sub === 'shield') {
-        dev.disableShield = !dev.disableShield;
-        if (dev.disableShield) { boardActive = false; shieldMesh.visible = false; }
-        devPrint('Щит: ' + (dev.disableShield?'ВЫКЛ':'ВКЛ'), 'ok');
-      } else devPrint('Ошибка: sound/coins/shield', 'err');
-      break;
-    }
-    case 'cam': {
-      const v = parseFloat(args[0]);
-      if (!isFinite(v)) { devPrint('Камера Z: ' + camera.position.z.toFixed(2), 'info'); break; }
-      camera.position.z = v; devPrint('Камера Z: ' + v, 'ok'); break;
-    }
-    case 'fov': {
-      const v = parseFloat(args[0]);
-      if (!isFinite(v) || v < 10 || v > 170) { devPrint('FOV: ' + camera.fov, 'info'); break; }
-      camera.fov = v; camera.updateProjectionMatrix();
-      devPrint('FOV: ' + v, 'ok'); break;
-    }
-    case 'bg': {
-      const c = parseHexColor(args[0]);
-      if (c === null) { devPrint('Ошибка: bg #RRGGBB', 'err'); break; }
-      renderer.setClearColor(c, 1);
-      scene.fog.color.setHex(c);
-      groundMat.uniforms.uFogColor.value.setHex(c);
-      devPrint('Фон: #' + c.toString(16).padStart(6,'0'), 'ok'); break;
-    }
-    case 'hud':
-      elUI.style.display = elUI.style.display === 'none' ? '' : 'none';
-      devPrint('HUD: ' + (elUI.style.display === 'none'?'СКРЫТ':'ВИДЕН'), 'ok'); break;
-    case 'fps':
-      dev.showFps = !dev.showFps;
-      elFps.style.display = dev.showFps ? 'block' : 'none';
-      document.getElementById('setFps').checked = dev.showFps;
-      devPrint('FPS: ' + (dev.showFps?'ВКЛ':'ВЫКЛ'), 'ok'); break;
-    case 'music': {
-      ensureAudio();
-      if (musicPlaying) { stopMusic(); document.getElementById('setMusic').checked = false; devPrint('Музыка: ВЫКЛ', 'ok'); }
-      else { startMusic(); document.getElementById('setMusic').checked = true; devPrint('Музыка: ВКЛ', 'ok'); }
-      break;
-    }
-    case 'title': {
-      const text = args.join(' ');
-      if (!text) { devPrint('Заголовок: ' + document.title, 'info'); break; }
-      document.title = text; devPrint('Заголовок: ' + text, 'ok'); break;
-    }
-    case 'lang': {
-      const v = (args[0] || '').toLowerCase();
-      if (!I18N[v]) { devPrint('Языки: ru, en', 'err'); break; }
-      dev.lang = v; applyLang(); devPrint('Язык: ' + v, 'ok'); break;
     }
     case 'profile': {
       const info = renderer.info.render;
       const fps = Math.round(1 / Math.max(loopDtAvg, 0.001));
-      devPrint('─── PROFILE ───', 'info');
-      devPrint('FPS: ' + fps, 'ok');
-      devPrint('Draw calls: ' + info.calls, 'ok');
-      devPrint('Треугольники: ' + info.triangles, 'ok');
-      devPrint('Музыка: ' + (musicPlaying?'ВКЛ':'ВЫКЛ'), 'ok');
-      devPrint('Чит-статус: ' + (runIsCheat?'⚠ ДА':'✓ НЕТ'), 'ok');
-      devPrint('Harmful сейчас: ' + (checkHarmfulState()?'ДА':'нет'), 'ok');
-      devPrint('КД щита: ' + (dev.shieldCooldownEnabled ? dev.shieldCooldownTime + 'с' : 'ВЫКЛ'), 'ok');
+      print('─── PROFILE ───', 'info'); print('FPS: ' + fps, 'ok');
+      print('Draw calls: ' + info.calls, 'ok'); print('Треугольники: ' + info.triangles, 'ok');
+      print('Чит: ' + (runIsCheat?'⚠ ДА':'✓ НЕТ'), 'ok'); print('Persist: ' + loadPersist().length + ' команд', 'ok');
       break;
     }
-    case 'logout':
-      clearAuth(); dev.active = false;
-      updateMenuHint();
-      elDevConsole.classList.add('hide');
-      devPrint('Cookie/localStorage очищены.', 'ok'); break;
-    case 'reset':
-      dev.immortal = false; dev.noclip = false; dev.noObstacles = false;
-      dev.infiniteCoins = false;
-      dev.infiniteBuffs.magnet = false; dev.infiniteBuffs.x2 = false; dev.infiniteBuffs.board = false;
-      dev.speedMultiplier = 1; dev.timeScale = 1;
-      dev.magnetR2 = DEFAULT_MAGNET_R2; dev.jumpV = JUMP_V;
-      dev.showFps = false; dev.ghost = false; dev.trail = false; dev.autoplay = false;
-      dev.disableCoins = false; dev.disableShield = false;
-      dev.coinDensity = 1;
-      dev.shieldCooldownEnabled = true;
-      dev.shieldCooldownTime = BOARD_CD_TIME;
-      boardCooldown = 0;
-      dev.coinColor.setHex(0xffd21e);
-      dev.obsColors[0].setHex(0xb026ff); dev.obsColors[1].setHex(0x00e5ff); dev.obsColors[2].setHex(0xff2255);
-      dev.puColors[0].setHex(0xff2fb0); dev.puColors[1].setHex(0xffd21e);
-      dev.sideColor.setHex(0x00ffc8);
-      shieldMat.color.setHex(0x00ffc8);
-      playerMat.uniforms.uBodyColor.value.setHex(0x00e5ff);
-      playerMat.uniforms.uEdgeColor.value.setHex(0xffffff);
-      groundMat.uniforms.uGridColor.value.setHex(0x6b1aff);
-      groundMat.uniforms.uLaneColor.value.setHex(0x00d9ff);
-      groundMat.uniforms.uAmbientColor.value.setHex(0x1a0040);
-      elFps.style.display = 'none'; document.getElementById('setFps').checked = false;
-      trailMesh.visible = false;
-      playerMat.uniforms.uOpacity.value = 1.0;
-      playerMat.transparent = false; playerMat.needsUpdate = true;
-      shieldBuffTime = 0;
-      devPrint('Все dev-флаги и цвета сброшены', 'ok'); break;
-    case 'clear':
-      elDevLog.innerHTML = '';
-      devPrint('Лог очищен. "help" — список.', 'info'); break;
-    default:
-      devPrint('Неизвестная команда: ' + cmd + ' (help)', 'err');
+    case 'god': dev.immortal = toggle(dev.immortal, args[0]); print('God: ' + (dev.immortal?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'noclip': dev.noclip = toggle(dev.noclip, args[0]); print('Noclip: ' + (dev.noclip?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'noobs':
+      dev.noObstacles = toggle(dev.noObstacles, args[0]);
+      if (dev.noObstacles) for (let t = 0; t < 3; t++) for (let i = 0; i < OB_PER_TYPE; i++) obPools[t][i].active = false;
+      print('Препятствия: ' + (dev.noObstacles?'ВЫКЛ':'ВКЛ'), 'ok'); break;
+    case 'kill': if (gameState === 'menu' || gameState === 'over') { print('Не в игре', 'err'); break; } gameOver(); print('Game over', 'ok'); break;
+    case 'tp': { const v = parseInt(args[0], 10); if (![0,1,2].includes(v)) { print('Ошибка: 0/1/2', 'err'); break; } player.lane = v; player.x = LANE_X[v]; print('Полоса ' + v, 'ok'); break; }
+    case 'jump': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Сила: ' + dev.jumpV, 'info'); break; } dev.jumpV = v; print('Сила прыжка: ' + v, 'ok'); break; }
+    case 'gravity': { const v = parseFloat(args[0]); if (!isFinite(v)) { print('Гравитация: ' + dev.gravity, 'info'); break; } dev.gravity = v; print('Гравитация: ' + v, 'ok'); break; }
+    case 'moon': dev.gravity_moon = toggle(dev.gravity_moon, args[0]); dev.gravity = dev.gravity_moon ? -20 : GRAVITY_DEF; print('Moon: ' + (dev.gravity_moon?'ВКЛ':'ВЫКЛ') + ' (g=' + dev.gravity + ')', 'ok'); break;
+    case 'rolltime': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Rolltime: ' + dev.rollTime, 'info'); break; } dev.rollTime = v; print('Rolltime: ' + v, 'ok'); break; }
+    case 'hitbox': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Hitbox: ' + dev.hitbox, 'info'); break; } dev.hitbox = v; print('Hitbox: ' + v, 'ok'); break; }
+    case 'size': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Size: ' + dev.playerSize, 'info'); break; } dev.playerSize = v; applyPlayerAppearance(); print('Size: ' + v, 'ok'); break; }
+    case 'bighead': dev.bighead = toggle(dev.bighead, args[0]); if (dev.bighead) dev.tiny = false; applyPlayerAppearance(); print('Bighead: ' + (dev.bighead?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'tiny': dev.tiny = toggle(dev.tiny, args[0]); if (dev.tiny) dev.bighead = false; applyPlayerAppearance(); print('Tiny: ' + (dev.tiny?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'ghostmode': dev.ghostmode = toggle(dev.ghostmode, args[0]); applyPlayerAppearance(); print('Ghostmode: ' + (dev.ghostmode?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'invertcontrols': dev.invertControls = toggle(dev.invertControls, args[0]); print('InvertControls: ' + (dev.invertControls?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'mirror': dev.mirror = toggle(dev.mirror, args[0]); print('Mirror: ' + (dev.mirror?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'invincible': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Ошибка: > 0', 'err'); break; } if (v > 99999) { dev.invincibleForever = true; print('∞ неуязвимость', 'ok'); } else { dev.invincibleUntil = performance.now() + v * 1000; print('Неуязвимость ' + v + 'с', 'ok'); } break; }
+    case 'ghost': dev.ghost = toggle(dev.ghost, args[0]); playerMat.uniforms.uOpacity.value = dev.ghost ? 0.35 : 1.0; playerMat.transparent = dev.ghost; playerMat.needsUpdate = true; print('Ghost: ' + (dev.ghost?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'trail': dev.trail = toggle(dev.trail, args[0]); trailMesh.visible = dev.trail; print('Trail: ' + (dev.trail?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'autoplay': dev.autoplay = toggle(dev.autoplay, args[0]); print('Autoplay: ' + (dev.autoplay?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'speed': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Скорость: ×' + dev.speedMultiplier, 'info'); break; } dev.speedMultiplier = v; print('Скорость: ×' + v, 'ok'); break; }
+    case 'slowmo': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Slowmo: ×' + dev.timeScale, 'info'); break; } dev.timeScale = v; print('TimeScale: ×' + v, 'ok'); break; }
+    case 'turbo': dev.turbo = toggle(dev.turbo, args[0]); print('Turbo: ' + (dev.turbo?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'difficulty': { const d = args[0]; if (!['easy','normal','hard','insane'].includes(d)) { print('easy|normal|hard|insane', 'err'); break; } dev.difficulty = d; applyDifficulty(); print('Сложность: ' + d, 'ok'); break; }
+    case 'wave': {
+      if (gameState !== 'play') { print('Не в игре', 'err'); break; }
+      const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Ошибка: > 0', 'err'); break; }
+      for (let t = 0; t < 3; t++) for (let i = 0; i < OB_PER_TYPE; i++) obPools[t][i].active = false;
+      for (let i = 0; i < COIN_MAX; i++) coinsArr[i].active = false;
+      for (let i = 0; i < PU_MAX; i++) puArr[i].active = false;
+      distance += v; spawnAccum = 0; nextGap = 0;
+      print('Прокручено ' + v + 'м (дистанция: ' + Math.round(distance) + ')', 'ok'); break;
+    }
+    case 'timelimit': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0) { print('Timelimit: ' + dev.timelimit, 'info'); break; } dev.timelimit = v; print('Timelimit: ' + v + 'с' + (v === 0 ? ' (∞)' : ''), 'ok'); break; }
+    case 'pause': if (gameState === 'play') { pauseGame(); print('Пауза', 'ok'); } else print('Не играем', 'err'); break;
+    case 'resume': if (gameState === 'paused') { resumeGame(); print('Продолжено', 'ok'); } else print('Не на паузе', 'err'); break;
+    case 'restart': if (gameState !== 'menu') { startGame(); print('Рестарт', 'ok'); } else print('Не в игре', 'err'); break;
+    case 'coins': { const v = parseInt(args[0], 10); if (!isFinite(v) || v < 0) { print('Ошибка: ≥ 0', 'err'); break; } if (dev.infiniteCoins) { dev.infiniteCoins = false; print('∞ выкл', 'info'); } coins = v; print('Монеты: ' + v, 'ok'); break; }
+    case 'score': { const v = parseInt(args[0], 10); if (!isFinite(v) || v < 0) { print('Ошибка: ≥ 0', 'err'); break; } score = v; print('Очки: ' + v, 'ok'); break; }
+    case 'inf': {
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'coins' || sub === 'money') { dev.infiniteCoins = toggle(dev.infiniteCoins, args[1]); print('∞ монеты: ' + (dev.infiniteCoins?'ВКЛ':'ВЫКЛ'), 'ok'); }
+      else if (sub === 'magnet') { dev.infiniteBuffs.magnet = toggle(dev.infiniteBuffs.magnet, args[1]); print('∞ магнит: ' + (dev.infiniteBuffs.magnet?'ВКЛ':'ВЫКЛ'), 'ok'); }
+      else if (sub === 'x2') { dev.infiniteBuffs.x2 = toggle(dev.infiniteBuffs.x2, args[1]); print('∞ ×2: ' + (dev.infiniteBuffs.x2?'ВКЛ':'ВЫКЛ'), 'ok'); }
+      else if (sub === 'shield' || sub === 'board') { dev.infiniteBuffs.board = toggle(dev.infiniteBuffs.board, args[1]); print('∞ щит: ' + (dev.infiniteBuffs.board?'ВКЛ':'ВЫКЛ'), 'ok'); }
+      else print('coins/magnet/x2/shield', 'err'); break;
+    }
+    case 'disable': {
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'sound') { dev.soundOff = toggle(dev.soundOff, args[1]); duckMusic(dev.soundOff); print('Звук: ' + (dev.soundOff?'ВЫКЛ':'ВКЛ'), 'ok'); }
+      else if (sub === 'coins') { dev.disableCoins = toggle(dev.disableCoins, args[1]); print('Сбор монет: ' + (dev.disableCoins?'ВЫКЛ':'ВКЛ'), 'ok'); }
+      else if (sub === 'shield') { dev.disableShield = toggle(dev.disableShield, args[1]); if (dev.disableShield) { boardActive = false; shieldMesh.visible = false; } print('Щит: ' + (dev.disableShield?'ВЫКЛ':'ВКЛ'), 'ok'); }
+      else print('sound/coins/shield', 'err'); break;
+    }
+    case 'coincolor': { const c = parseHexColor(args[0]); if (c === null) { print('Ошибка: #RRGGBB', 'err'); break; } dev.coinColor.setHex(c); print('Цвет монет: #' + c.toString(16).padStart(6,'0'), 'ok'); break; }
+    case 'coindensity': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0 || v > 5) { print('Плотность: ×' + dev.coinDensity, 'info'); break; } dev.coinDensity = v; print('Плотность: ×' + v, 'ok'); break; }
+    case 'coinvalue': { const v = parseInt(args[0], 10); if (!isFinite(v) || v < 0) { print('Ошибка: ≥ 0', 'err'); break; } dev.coinValue = v; print('Coin value: ' + v, 'ok'); break; }
+    case 'coinradius': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Radius: ' + dev.coinRadius, 'info'); break; } dev.coinRadius = v; print('Coin radius: ' + v, 'ok'); break; }
+    case 'coinghost': dev.coinGhost = toggle(dev.coinGhost, args[0]); print('Coin ghost: ' + (dev.coinGhost?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'pickuprate': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0 || v > 1) { print('Pickuprate: ' + dev.pickuprate, 'info'); break; } dev.pickuprate = v; print('Pickuprate: ' + v, 'ok'); break; }
+    case 'color': {
+      const target = (args[0] || '').toLowerCase();
+      const hex = parseHexColor(args[1]);
+      if (!COLOR_TARGETS[target]) { print('Цели: ' + Object.keys(COLOR_TARGETS).join(', '), 'err'); break; }
+      if (hex === null) { print('Ошибка: color <target> #RRGGBB', 'err'); break; }
+      COLOR_TARGETS[target]().setHex(hex);
+      if (target === 'ground') { dev.skybox = hex; applySkybox(); }
+      if (target === 'shield') applyShield();
+      if (target === 'player' || target === 'playerEdge') applyPlayerAppearance();
+      print('Цвет ' + target + ': #' + hex.toString(16).padStart(6,'0'), 'ok'); break;
+    }
+    case 'colors': {
+      print('─── ПАЛИТРА ───', 'info');
+      Object.keys(COLOR_TARGETS).forEach(k => { const c = COLOR_TARGETS[k](); devPrintRich([['color ' + k + ' ', 'ok'], ['#' + c.getHexString(), 'arg']]); });
+      break;
+    }
+    case 'rain': { const v = parseInt(args[0], 10); if (!isFinite(v) || v <= 0 || v > 200) { print('Ошибка: 1..200', 'err'); break; } for (let i = 0; i < v; i++) spawnCoin(LANE_X[randInt(3)], 0.9, -30 - i * 1.2); print('Монет: ' + v, 'ok'); break; }
+    case 'buff': {
+      const sub = (args[0] || '').toLowerCase();
+      const dur = parseFloat(args[1]);
+      if (!isFinite(dur) || dur <= 0) { print('buff <name> <sec>', 'err'); break; }
+      if (sub === 'magnet') { magnetTimer = Math.max(magnetTimer, dur); print('Магнит ' + dur + 'с', 'ok'); }
+      else if (sub === 'x2') { x2Timer = Math.max(x2Timer, dur); print('×2 ' + dur + 'с', 'ok'); }
+      else if (sub === 'shield' || sub === 'board') { boardActive = true; shieldBuffTime = dur; print('Щит ' + dur + 'с', 'ok'); }
+      else print('magnet/x2/shield', 'err'); break;
+    }
+    case 'bufftime': {
+      const sub = (args[0] || '').toLowerCase();
+      const v = parseFloat(args[1]);
+      if (!isFinite(v) || v <= 0) { print('bufftime <magnet|x2|shield> <sec>', 'err'); break; }
+      if (sub === 'magnet') { dev.buffTimeMagnet = v; print('Magnet time: ' + v, 'ok'); }
+      else if (sub === 'x2') { dev.buffTimeX2 = v; print('X2 time: ' + v, 'ok'); }
+      else if (sub === 'shield') { dev.buffTimeShield = v; print('Shield time: ' + v, 'ok'); }
+      else print('magnet/x2/shield', 'err'); break;
+    }
+    case 'forcebuff': { const sub = (args[0] || '').toLowerCase(); if (sub === 'magnet') { magnetTimer = dev.buffTimeMagnet; print('Магнит!', 'ok'); } else if (sub === 'x2') { x2Timer = dev.buffTimeX2; print('×2!', 'ok'); } else print('magnet/x2', 'err'); break; }
+    case 'magnetradius': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Radius: ' + Math.sqrt(dev.magnetR2).toFixed(1), 'info'); break; } dev.magnetR2 = v * v; print('Радиус: ' + v, 'ok'); break; }
+    case 'spawn': { const sub = (args[0] || '').toLowerCase(); if (sub === 'magnet') { spawnPowerup(0, player.lane, -12); print('Магнит!', 'ok'); } else if (sub === 'x2') { spawnPowerup(1, player.lane, -12); print('×2!', 'ok'); } else print('magnet/x2', 'err'); break; }
+    case 'clearcd': boardCooldown = 0; print('КД сброшен', 'ok'); break;
+    case 'shieldcd': {
+      const sub = (args[0] || '').toLowerCase();
+      if (!sub) { print('КД щита: ' + (dev.shieldCooldownEnabled ? dev.shieldCooldownTime + 'с' : 'ВЫКЛ'), 'info'); break; }
+      if (sub === 'off') { dev.shieldCooldownEnabled = false; boardCooldown = 0; print('КД: ВЫКЛ', 'ok'); }
+      else if (sub === 'on') { dev.shieldCooldownEnabled = true; print('КД: ВКЛ', 'ok'); }
+      else { const v = parseFloat(sub); if (!isFinite(v) || v < 0) { print('0..300 / on / off', 'err'); break; } dev.shieldCooldownTime = v; dev.shieldCooldownEnabled = true; print('КД: ' + v + 'с', 'ok'); }
+      break;
+    }
+    case 'shieldradius': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Shield r: ' + dev.shieldRadius, 'info'); break; } dev.shieldRadius = v; applyShield(); print('Shield r: ' + v, 'ok'); break; }
+    case 'shieldopacity': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0 || v > 1) { print('0..1', 'err'); break; } dev.shieldOpacity = v; applyShield(); print('Shield opacity: ' + v, 'ok'); break; }
+    case 'spawnobs': {
+      const type = parseInt(args[0], 10);
+      const lane = parseInt(args[1], 10);
+      if (![0,1,2].includes(type) || ![0,1,2].includes(lane)) { print('spawnobs <0-2> <0-2>', 'err'); break; }
+      spawnObstacle(type, lane, -40); print('Препятствие t' + type + ' в полосе ' + lane, 'ok'); break;
+    }
+    case 'clearobs': for (let t = 0; t < 3; t++) for (let i = 0; i < OB_PER_TYPE; i++) obPools[t][i].active = false; print('Все препятствия убраны', 'ok'); break;
+    case 'obsfreq': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0 || v > 3) { print('Freq: ' + dev.obsfreq, 'info'); break; } dev.obsfreq = v; print('Obstacle freq: ' + v, 'ok'); break; }
+    case 'obssize': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Scale: ' + dev.obsScale, 'info'); break; } dev.obsScale = v; print('Obs scale: ' + v, 'ok'); break; }
+    case 'obsinvisible': dev.obsInvisible = toggle(dev.obsInvisible, args[0]); applyObstacleAppearance(); print('Obs invisible: ' + (dev.obsInvisible?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'obsglow': dev.obsGlow = toggle(dev.obsGlow, args[0]); print('Obs glow: ' + (dev.obsGlow?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'obsjump': dev.obsJump = toggle(dev.obsJump, args[0]); print('Obs jump: ' + (dev.obsJump?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'obsmove': dev.obsMove = toggle(dev.obsMove, args[0]); print('Obs move: ' + (dev.obsMove?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'obsrotate': dev.obsRotate = toggle(dev.obsRotate, args[0]); print('Obs rotate: ' + (dev.obsRotate?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'obstrail': dev.obsTrail = toggle(dev.obsTrail, args[0]); print('Obs trail: ' + (dev.obsTrail?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'fog': { const a = parseFloat(args[0]), b = parseFloat(args[1]); if (!isFinite(a) || !isFinite(b)) { print('fog <near> <far>', 'err'); break; } dev.fogNear = a; dev.fogFar = b; applyFog(); print('Fog: ' + a + '/' + b, 'ok'); break; }
+    case 'skybox': { if (args[0] === 'off') { dev.skybox = null; applySkybox(); print('Skybox: off', 'ok'); break; } const c = parseHexColor(args[0]); if (c === null) { print('Ошибка: #hex или off', 'err'); break; } dev.skybox = c; applySkybox(); print('Skybox: #' + c.toString(16).padStart(6,'0'), 'ok'); break; }
+    case 'starfield': dev.starfield = toggle(dev.starfield, args[0]); starMesh.visible = dev.starfield; print('Starfield: ' + (dev.starfield?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'gridspeed': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Gridspeed: ' + dev.gridspeed, 'info'); break; } dev.gridspeed = v; print('Gridspeed: ' + v, 'ok'); break; }
+    case 'groundpattern': { const v = (args[0]||'').toLowerCase(); if (!['grid','lines','hex','dots'].includes(v)) { print('grid/lines/hex/dots', 'err'); break; } dev.groundPattern = v; applyGroundPattern(); print('Pattern: ' + v, 'ok'); break; }
+    case 'side': dev.sideOn = toggle(dev.sideOn, args[0]); applySideVisibility(); print('Side: ' + (dev.sideOn?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'sidedensity': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0 || v > 1) { print('0..1', 'err'); break; } dev.sideDensity = v; applySideVisibility(); print('Side density: ' + v, 'ok'); break; }
+    case 'weather': { const v = (args[0]||'').toLowerCase(); if (!['clear','rain','snow','sandstorm'].includes(v)) { print('clear/rain/snow/sandstorm', 'err'); break; } dev.weather = v; applyWeather(); print('Weather: ' + v, 'ok'); break; }
+    case 'timeofday': { const v = (args[0]||'').toLowerCase(); if (!['day','dusk','night'].includes(v)) { print('day/dusk/night', 'err'); break; } dev.timeOfDay = v; applyTimeOfDay(); print('Time: ' + v, 'ok'); break; }
+    case 'grayscale': dev.grayscale = toggle(dev.grayscale, args[0]); applyVisualFilters(); print('Grayscale: ' + (dev.grayscale?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'invert': dev.invertColors = toggle(dev.invertColors, args[0]); applyVisualFilters(); print('Invert: ' + (dev.invertColors?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'scanlines': dev.scanlines = toggle(dev.scanlines, args[0]); applyVisualFilters(); print('Scanlines: ' + (dev.scanlines?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'glitch': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0 || v > 1) { print('0..1', 'err'); break; } dev.glitch = v; applyVisualFilters(); print('Glitch: ' + v, 'ok'); break; }
+    case 'neon': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0 || v > 2) { print('Neon: ' + dev.neonMult, 'info'); break; } dev.neonMult = v; applyVisualFilters(); print('Neon: ' + v, 'ok'); break; }
+    case 'vignette': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0 || v > 1) { print('0..1', 'err'); break; } dev.vignette = v; applyVisualFilters(); print('Vignette: ' + v, 'ok'); break; }
+    case 'wireframe': dev.wireframe = toggle(dev.wireframe, args[0]); applyWireframe(); print('Wireframe: ' + (dev.wireframe?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'rainbow': dev.rainbow = toggle(dev.rainbow, args[0]); print('Rainbow: ' + (dev.rainbow?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'disco': dev.disco = toggle(dev.disco, args[0]); print('Disco: ' + (dev.disco?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'chaos': dev.chaos = toggle(dev.chaos, args[0]); print('Chaos: ' + (dev.chaos?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'camera': { const v = (args[0]||'').toLowerCase(); if (!['first','third','top','side','cinematic','default'].includes(v)) { print('first/third/top/side/cinematic/default', 'err'); break; } dev.cameraMode = v; applyCameraPreset(); print('Camera: ' + v, 'ok'); break; }
+    case 'camx': { const v = parseFloat(args[0]); if (!isFinite(v)) { print('X: ' + dev.camX, 'info'); break; } dev.camX = v; applyCameraPreset(); print('Cam X: ' + v, 'ok'); break; }
+    case 'camy': { const v = parseFloat(args[0]); if (!isFinite(v)) { print('Y: ' + dev.camY, 'info'); break; } dev.camY = v; applyCameraPreset(); print('Cam Y: ' + v, 'ok'); break; }
+    case 'shake': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0 || v > 1) { print('0..1', 'err'); break; } dev.camShake = v; print('Shake: ' + v, 'ok'); break; }
+    case 'zoom': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Zoom: ' + dev.camZoom, 'info'); break; } dev.camZoom = v; applyCameraPreset(); print('Zoom: ' + v, 'ok'); break; }
+    case 'freeze': dev.freezeCam = toggle(dev.freezeCam, args[0]); print('Freeze: ' + (dev.freezeCam?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'lookat': { const x = parseFloat(args[0]), y = parseFloat(args[1]), z = parseFloat(args[2]); if (!isFinite(x) || !isFinite(y) || !isFinite(z)) { print('lookat <x> <y> <z>', 'err'); break; } dev.camLook = { x, y, z }; print('Look: ' + x + ',' + y + ',' + z, 'ok'); break; }
+    case 'hudpos': { const v = (args[0]||'').toLowerCase(); if (!['top','bottom'].includes(v)) { print('top/bottom', 'err'); break; } dev.hudPos = v; applyHudStyles(); print('HUD: ' + v, 'ok'); break; }
+    case 'hudscale': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Hudscale: ' + dev.hudScale, 'info'); break; } dev.hudScale = v; applyHudStyles(); print('Hudscale: ' + v, 'ok'); break; }
+    case 'hidehud': {
+      const v = (args[0]||'').toLowerCase();
+      if (v === 'score') { dev.hideScore = true; dev.hideCoins = false; dev.hideBuffs = false; }
+      else if (v === 'coins') { dev.hideScore = false; dev.hideCoins = true; dev.hideBuffs = false; }
+      else if (v === 'buffs') { dev.hideScore = false; dev.hideCoins = false; dev.hideBuffs = true; }
+      else if (v === 'all') { dev.hideScore = dev.hideCoins = dev.hideBuffs = true; }
+      else if (v === 'show' || v === 'none') { dev.hideScore = dev.hideCoins = dev.hideBuffs = false; }
+      else { print('score/coins/buffs/all/show', 'err'); break; }
+      applyHudStyles(); print('HUD: ' + v, 'ok'); break;
+    }
+    case 'fontsize': { const v = parseFloat(args[0]); if (!isFinite(v) || v <= 0) { print('Font: ' + dev.fontSize, 'info'); break; } dev.fontSize = v; applyHudStyles(); print('Font: ' + v, 'ok'); break; }
+    case 'theme': { const v = (args[0]||'').toLowerCase(); if (!['dark','neon','minimal'].includes(v)) { print('dark/neon/minimal', 'err'); break; } dev.theme = v; applyHudStyles(); print('Theme: ' + v, 'ok'); break; }
+    case 'hud': elUI.classList.toggle('hide'); print('HUD: ' + (elUI.classList.contains('hide')?'СКРЫТ':'ВИДЕН'), 'ok'); break;
+    case 'fps': dev.showFps = toggle(dev.showFps, args[0]); elFps.style.display = dev.showFps ? 'block' : 'none'; document.getElementById('setFps').checked = dev.showFps; print('FPS: ' + (dev.showFps?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'musictempo': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 30 || v > 300) { print('BPM: ' + dev.musicBPM, 'info'); break; } dev.musicBPM = v; print('BPM: ' + v, 'ok'); break; }
+    case 'musicvol': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0 || v > 1) { print('0..1', 'err'); break; } dev.musicVol = v; if (musicGain && audioCtx) musicGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.1); print('Music vol: ' + v, 'ok'); break; }
+    case 'sfxvol': { const v = parseFloat(args[0]); if (!isFinite(v) || v < 0 || v > 1) { print('0..1', 'err'); break; } dev.sfxVol = v; if (sfxGain && audioCtx) sfxGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.1); print('SFX vol: ' + v, 'ok'); break; }
+    case 'musicstyle': { const v = (args[0]||'').toLowerCase(); if (!['arp','bass','pad','off'].includes(v)) { print('arp/bass/pad/off', 'err'); break; } dev.musicStyle = v; if (v === 'off') stopMusic(); else { stopMusic(); startMusic(); } print('Music style: ' + v, 'ok'); break; }
+    case 'music': ensureAudio(); if (musicPlaying) { stopMusic(); document.getElementById('setMusic').checked = false; print('Музыка: ВЫКЛ', 'ok'); } else { startMusic(); document.getElementById('setMusic').checked = true; print('Музыка: ВКЛ', 'ok'); } break;
+    case 'testnote': { ensureAudio(); const f = parseFloat(args[0]) || 440, d = parseFloat(args[1]) || 0.3; beep(f, d, 'triangle', 0.3); print('Note: ' + f + 'Hz', 'ok'); break; }
+    case 'hitboxes': dev.hitboxes = toggle(dev.hitboxes, args[0]); hitboxMesh.visible = dev.hitboxes; playerHitbox.visible = dev.hitboxes; print('Hitboxes: ' + (dev.hitboxes?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'coords': print('Player: x=' + player.x.toFixed(2) + ' y=' + player.y.toFixed(2) + ' lane=' + player.lane, 'ok'); print('Camera: ' + camera.position.x.toFixed(1) + ',' + camera.position.y.toFixed(1) + ',' + camera.position.z.toFixed(1), 'ok'); break;
+    case 'speedof': print('Speed: ' + speed.toFixed(2) + ' u/s' + (dev.turbo?' (×3)':'') + ' | multiplier: ×' + dev.speedMultiplier, 'ok'); break;
+    case 'dump': {
+      const v = (args[0]||'all').toLowerCase();
+      print('─── DUMP (' + v + ') ───', 'info');
+      if (v === 'player' || v === 'all') { print('Player: lane=' + player.lane + ' x=' + player.x.toFixed(2) + ' y=' + player.y.toFixed(2) + ' vy=' + player.vy.toFixed(2), 'ok'); }
+      if (v === 'world' || v === 'all') {
+        print('World: distance=' + Math.round(distance) + ' speed=' + speed.toFixed(1), 'ok');
+        let obc = 0, coc = 0; for (let t = 0; t < 3; t++) for (let i = 0; i < OB_PER_TYPE; i++) if (obPools[t][i].active) obc++;
+        for (let i = 0; i < COIN_MAX; i++) if (coinsArr[i].active) coc++;
+        print('Obstacles: ' + obc + ' | Coins: ' + coc, 'ok');
+      }
+      if (v === 'all') { print('Score: ' + Math.floor(score) + ' | Coins: ' + coins, 'ok'); print('Buffs: m=' + magnetTimer.toFixed(1) + ' x2=' + x2Timer.toFixed(1) + ' shield=' + (boardActive?'ON':'OFF'), 'ok'); }
+      break;
+    }
+    case 'debuginfo': dev.debugInfo = toggle(dev.debugInfo, args[0]); print('DebugInfo: ' + (dev.debugInfo?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+    case 'benchmark': {
+      const v = parseFloat(args[0]) || 5;
+      if (v <= 0 || v > 60) { print('1..60 секунд', 'err'); break; }
+      benchmarkStart = performance.now(); benchmarkDur = v * 1000; benchmarkFrames = 0; benchmarkDone = false;
+      print('Бенчмарк ' + v + 'с запущен...', 'ok'); break;
+    }
+    case 'step': dev.stepMode = toggle(dev.stepMode, args[0]); if (dev.stepMode && gameState === 'play') pauseGame(); print('Step mode: ' + (dev.stepMode?'ВКЛ (Space)':'ВЫКЛ'), 'ok'); break;
+    case 'eval': {
+      try {
+        const code = args.join(' ');
+        if (!code) { print('eval <js>', 'err'); break; }
+        const api = {
+          get score() { return Math.floor(score); },
+          set score(v) { score = v; refreshHUD(); },
+          get coins() { return coins; },
+          set coins(v) { coins = v; refreshHUD(); },
+          get distance() { return distance; },
+          get speed() { return speed; },
+          get state() { return gameState; },
+          get lane() { return player.lane; },
+          dev, player,
+          print: (v) => devPrint(String(v), 'ok'),
+          cmd: (c) => devProcessCommand(c)
+        };
+        const fn = new Function('api', 'with(api){ return (' + code + '); }');
+        const r = fn(api);
+        if (r !== undefined) print('→ ' + String(r), 'ok');
+      } catch(e) { print('Ошибка: ' + e.message, 'err'); }
+      break;
+    }
+    case 'export': {
+      const data = { version: VERSION, date: new Date().toISOString(), scores: loadScores(), name: loadPlayerName() };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'neon-runner-records.json'; a.click();
+      URL.revokeObjectURL(url); print('Рекорды скачаны', 'ok'); break;
+    }
+    case 'import': {
+      const input = document.createElement('input'); input.type = 'file'; input.accept = '.json';
+      input.onchange = (ev) => {
+        const file = ev.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const data = JSON.parse(e.target.result);
+            if (data.scores && Array.isArray(data.scores)) {
+              saveScoresList(data.scores.slice(0, 10));
+              if (data.name) savePlayerName(data.name);
+              devPrint('✓ Импортировано ' + data.scores.length + ' рекордов', 'ok');
+            } else devPrint('Неверный формат', 'err');
+          } catch(err) { devPrint('Ошибка: ' + err.message, 'err'); }
+        };
+        reader.readAsText(file);
+      };
+      input.click(); print('Выберите файл...', 'info'); break;
+    }
+    case 'clearrecords': saveScoresList([]); print('Рекорды очищены', 'ok'); break;
+    case 'resetall':
+      localStorage.clear(); clearAuth(); forgetCmd('all');
+      print('Всё сброшено. Перезагрузка через 1с...', 'ok');
+      dev.active = false; updateMenuHint();
+      setTimeout(() => location.reload(), 1000); break;
+    case 'keybind': {
+      const action = (args[0]||'').toLowerCase();
+      const key = args[1];
+      if (!key) { print('keybind <' + Object.keys(dev.keybinds).join('|') + '> <key>', 'err'); break; }
+      if (!dev.keybinds[action]) { print('Неизвестное действие. Доступно: ' + Object.keys(dev.keybinds).join(', '), 'err'); break; }
+      const code = normalizeKey(key);
+      dev.keybinds[action] = [code];
+      try { localStorage.setItem('neon-keybinds', JSON.stringify(dev.keybinds)); } catch {}
+      print(action + ' → ' + code, 'ok'); break;
+    }
+    case 'macro': {
+      const sub = (args[0]||'').toLowerCase();
+      const name = args[1];
+      if (sub === 'save' && name) {
+        dev.macros[name] = dev.recentCmds.slice(-20);
+        try { localStorage.setItem('neon-macros', JSON.stringify(dev.macros)); } catch {}
+        print('Макрос "' + name + '" сохранён (' + dev.macros[name].length + ' команд)', 'ok');
+      } else if (sub === 'play' && name) {
+        if (!dev.macros[name]) { print('Нет макроса "' + name + '"', 'err'); break; }
+        print('▶ Макрос "' + name + '"...', 'ok');
+        dev.macros[name].forEach((c, i) => setTimeout(() => devProcessCommand(c), i * 20));
+      } else if (sub === 'list') {
+        const keys = Object.keys(dev.macros);
+        if (!keys.length) print('Макросов нет', 'info');
+        else keys.forEach(k => print('  ' + k + ': ' + dev.macros[k].length + ' команд', 'ok'));
+      } else if (sub === 'delete' && name) {
+        delete dev.macros[name];
+        try { localStorage.setItem('neon-macros', JSON.stringify(dev.macros)); } catch {}
+        print('Макрос "' + name + '" удалён', 'ok');
+      } else print('macro save/play/list/delete <name>', 'err');
+      break;
+    }
+    case 'loop': {
+      const n = parseInt(args[0], 10);
+      const inner = args.slice(1).join(' ');
+      if (!isFinite(n) || n <= 0 || n > 100 || !inner) { print('loop <1-100> <cmd>', 'err'); break; }
+      for (let i = 0; i < n; i++) actuallyRunCommand(inner.split(/\s+/)[0].toLowerCase(), inner.split(/\s+/).slice(1), true);
+      print('Выполнено ×' + n + ': ' + inner, 'ok'); break;
+    }
+    case 'delay': {
+      const sec = parseFloat(args[0]);
+      const inner = args.slice(1).join(' ');
+      if (!isFinite(sec) || sec < 0 || !inner) { print('delay <sec> <cmd>', 'err'); break; }
+      setTimeout(() => devProcessCommand(inner), sec * 1000);
+      print('Через ' + sec + 'с: ' + inner, 'ok'); break;
+    }
+    case 'if': {
+      const thenIdx = args.indexOf('then');
+      if (thenIdx < 0) { print('if <cond> then <cmd>', 'err'); break; }
+      const cond = args.slice(0, thenIdx).join(' ');
+      const inner = args.slice(thenIdx + 1).join(' ');
+      const result = evalCondition(cond);
+      if (result) { print('✓ ' + cond + ' — выполняю', 'ok'); devProcessCommand(inner); }
+      else print('✗ ' + cond + ' — ложно', 'info');
+      break;
+    }
+    case 'title': { const text = args.join(' '); if (!text) { print('Title: ' + document.title, 'info'); break; } document.title = text; print('Title: ' + text, 'ok'); break; }
+    case 'lang': { const v = (args[0]||'').toLowerCase(); if (!['ru','en'].includes(v)) { print('ru/en', 'err'); break; } print('Язык: ' + v, 'ok'); break; }
+    default: print('Неизвестная команда: ' + cmd, 'err');
   }
   refreshHUD();
   updateHints();
 }
 
+function normalizeKey(k) {
+  const aliases = { space:'Space', enter:'Enter', shift:'ShiftLeft', ctrl:'ControlLeft', alt:'AltLeft', esc:'Escape', tab:'Tab',
+    up:'ArrowUp', down:'ArrowDown', left:'ArrowLeft', right:'ArrowRight', '/':'Slash', '.':'Period', ',':'Comma' };
+  const lower = k.toLowerCase();
+  if (aliases[lower]) return aliases[lower];
+  if (k.length === 1) {
+    if (/[a-zA-Z]/.test(k)) return 'Key' + k.toUpperCase();
+    if (/[0-9]/.test(k)) return 'Digit' + k;
+  }
+  return k;
+}
+
+function evalCondition(cond) {
+  const m = cond.match(/^(\w+)\s*([<>=!]+)\s*(.+)$/);
+  if (!m) return false;
+  const [, key, op, valStr] = m;
+  let left;
+  switch (key) {
+    case 'score': left = Math.floor(score); break;
+    case 'coins': left = coins; break;
+    case 'distance': left = Math.floor(distance); break;
+    case 'speed': left = speed; break;
+    case 'state': left = gameState; break;
+    case 'lane': left = player.lane; break;
+    default: return false;
+  }
+  const right = isNaN(parseFloat(valStr)) ? valStr : parseFloat(valStr);
+  switch (op) {
+    case '>': return left > right;
+    case '<': return left < right;
+    case '>=': return left >= right;
+    case '<=': return left <= right;
+    case '=': case '==': return left == right;
+    case '!=': return left != right;
+    default: return false;
+  }
+}
+
 elDevInput.addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     e.preventDefault();
-    const raw = elDevInput.value;
-    elDevInput.value = '';
-    if (raw.trim()) {
-      devProcessCommand(raw);
-      devHistory.push(raw);
-      devHistIdx = devHistory.length;
-    }
+    const raw = elDevInput.value; elDevInput.value = '';
+    if (raw.trim()) { devProcessCommand(raw); devHistory.push(raw); devHistIdx = devHistory.length; }
     updateHints();
   } else if (e.key === 'Tab') {
     e.preventDefault();
-    const q = elDevInput.value.trim().toLowerCase();
-    if (!q) return;
+    const q = elDevInput.value.trim().toLowerCase(); if (!q) return;
     const list = DEV_COMMANDS.filter(c => c.ctx.includes(consoleOpenedFrom));
     const match = list.find(c => c.cmd.toLowerCase().startsWith(q));
     if (match) {
       elDevInput.value = match.cmd;
-      const st = match.cmd.indexOf('<');
-      if (st >= 0) elDevInput.setSelectionRange(st, match.cmd.indexOf('>', st) + 1);
+      const s = match.cmd.indexOf('<');
+      if (s >= 0) elDevInput.setSelectionRange(s, match.cmd.indexOf('>', s) + 1);
       else elDevInput.setSelectionRange(match.cmd.length, match.cmd.length);
       updateHints();
     }
-  } else if (e.key === 'ArrowUp') {
-    e.preventDefault();
-    if (devHistIdx > 0) { devHistIdx--; elDevInput.value = devHistory[devHistIdx] || ''; updateHints(); }
-  } else if (e.key === 'ArrowDown') {
-    e.preventDefault();
-    if (devHistIdx < devHistory.length - 1) { devHistIdx++; elDevInput.value = devHistory[devHistIdx] || ''; }
-    else { devHistIdx = devHistory.length; elDevInput.value = ''; }
-    updateHints();
-  } else if (e.key === 'Escape') {
-    elDevConsole.classList.add('hide');
-    if (autoResumeOnClose && gameState === 'paused') resumeGame();
-    autoResumeOnClose = false;
-  }
+  } else if (e.key === 'ArrowUp') { e.preventDefault(); if (devHistIdx > 0) { devHistIdx--; elDevInput.value = devHistory[devHistIdx] || ''; updateHints(); } }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); if (devHistIdx < devHistory.length - 1) { devHistIdx++; elDevInput.value = devHistory[devHistIdx] || ''; } else { devHistIdx = devHistory.length; elDevInput.value = ''; } updateHints(); }
+  else if (e.key === 'Escape') { elDevConsole.classList.add('hide'); if (autoResumeOnClose && gameState === 'paused') resumeGame(); autoResumeOnClose = false; }
 });
 
 /* ═══════ ПАУЗА / СТАРТ / КОНЕЦ ═══════ */
-function pauseGame() {
-  if (gameState !== 'play') return;
-  gameState = 'paused';
-  elPause.classList.remove('hide');
-  elBtnPause.style.display = 'none';
-  updateDevBtnVisibility();
-  duckMusic(true);
-  SFX.click();
-}
-function resumeGame() {
-  if (gameState !== 'paused') return;
-  gameState = 'play';
-  elPause.classList.add('hide');
-  elBtnPause.style.display = 'flex';
-  updateDevBtnVisibility();
-  lastTime = performance.now();
-  SFX.click();
-  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-  duckMusic(dev.soundOff);
-}
-function quitToMenu() {
-  if (gameState !== 'paused') return;
-  gameState = 'menu';
-  elPause.classList.add('hide');
-  elMenu.classList.remove('hide');
-  elBtnPause.style.display = 'none';
-  updateDevBtnVisibility();
-  resetGame();
-  duckMusic(dev.soundOff);
-  SFX.click();
-}
+function pauseGame() { if (gameState !== 'play') return; gameState = 'paused'; elPause.classList.remove('hide'); elBtnPause.style.display = 'none'; updateDevBtnVisibility(); duckMusic(true); SFX.click(); }
+function resumeGame() { if (gameState !== 'paused') return; gameState = 'play'; elPause.classList.add('hide'); elBtnPause.style.display = 'flex'; updateDevBtnVisibility(); lastTime = performance.now(); SFX.click(); if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume(); duckMusic(dev.soundOff); }
+function quitToMenu() { if (gameState !== 'paused') return; gameState = 'menu'; elPause.classList.add('hide'); elMenu.classList.remove('hide'); elBtnPause.style.display = 'none'; elUI.classList.add('hide'); updateDevBtnVisibility(); resetGame(); duckMusic(dev.soundOff); SFX.click(); }
 elBtnPause.addEventListener('click', pauseGame);
 document.getElementById('btnResume').addEventListener('click', resumeGame);
 document.getElementById('btnQuit').addEventListener('click', quitToMenu);
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && gameState === 'play') pauseGame();
-});
+document.addEventListener('visibilitychange', () => { if (document.hidden && gameState === 'play') pauseGame(); });
 
 function resetGame() {
   for (let i = 0; i < COIN_MAX; i++) coinsArr[i].active = false;
-  for (let t = 0; t < 3; t++)
-    for (let i = 0; i < OB_PER_TYPE; i++) obPools[t][i].active = false;
+  for (let t = 0; t < 3; t++) for (let i = 0; i < OB_PER_TYPE; i++) obPools[t][i].active = false;
   for (let i = 0; i < PU_MAX; i++) puArr[i].active = false;
   player.lane = 1; player.x = 0; player.y = 0; player.vy = 0;
   player.h = STAND_H; player.onGround = true;
   player.rolling = false; player.rollTimer = 0;
   score = 0; coins = 0; distance = 0; speed = BASE_SPEED;
-  magnetTimer = 0; x2Timer = 0;
-  boardActive = false; boardCooldown = 0;
-  shieldBuffTime = 0;
-  spawnAccum = 0; nextGap = 0; coinSoundCooldown = 0;
-  lastTapTime = 0;
-  runIsCheat = false;
+  magnetTimer = 0; x2Timer = 0; boardActive = false; boardCooldown = 0;
+  shieldBuffTime = 0; spawnAccum = 0; nextGap = 0; coinSoundCooldown = 0;
+  lastTapTime = 0; runIsCheat = false; dev.elapsed = 0;
   updateCheatBadge();
   groundMat.uniforms.uScroll.value = 0;
   elOver.classList.add('hide');
@@ -1904,44 +1998,49 @@ function startGame() {
   elOver.classList.add('hide');
   elPause.classList.add('hide');
   elBtnPause.style.display = 'flex';
+  elUI.classList.remove('hide');
   updateDevBtnVisibility();
   lastTime = performance.now();
   duckMusic(dev.soundOff);
 }
 function gameOver() {
   gameState = 'over';
+  refreshHUD();
   elGoScore.textContent = Math.floor(score).toLocaleString('ru-RU');
   elGoCoins.textContent = coins + ' МОНЕТ';
   elOver.classList.remove('hide');
   elBtnPause.style.display = 'none';
+  elUI.classList.remove('hide');
   updateDevBtnVisibility();
-  elBoard.className = '';
-  elMagnet.classList.remove('on');
-  elX2.classList.remove('on');
+  elBoard.className = ''; elMagnet.classList.remove('on'); elX2.classList.remove('on');
   shieldMesh.visible = false;
-
-  elGoRecordNew.classList.remove('on');
-  elGoRecordWarn.classList.remove('on');
-
-  if (runIsCheat) {
-    elGoRecordWarn.classList.add('on');
-  } else {
+  elGoRecordNew.classList.remove('on'); elGoRecordWarn.classList.remove('on');
+  if (runIsCheat) elGoRecordWarn.classList.add('on');
+  else {
     const wasTop = loadScores().length === 0 || score > (loadScores()[0]?.score || 0);
     const list = addScore(loadPlayerName(), score, coins);
-    if (wasTop && list.length && list[0].score === Math.floor(score)) {
-      elGoRecordNew.classList.add('on');
-    }
+    if (wasTop && list.length && list[0].score === Math.floor(score)) elGoRecordNew.classList.add('on');
   }
   renderRecordsList('goRecordsList', 5);
   SFX.gameover();
+  const shareBtn = document.getElementById('btnShare');
+  if (shareBtn) {
+    shareBtn.textContent = '📋 СКОПИРОВАТЬ РЕЗУЛЬТАТ';
+    shareBtn.onclick = () => {
+      const url = location.origin + location.pathname + `?score=${Math.floor(score)}&coins=${coins}&name=${encodeURIComponent(loadPlayerName())}`;
+      navigator.clipboard.writeText(url).then(() => {
+        shareBtn.textContent = '✅ СКОПИРОВАНО!';
+        setTimeout(() => { shareBtn.textContent = '📋 СКОПИРОВАТЬ РЕЗУЛЬТАТ'; }, 2000);
+      }).catch(() => { shareBtn.textContent = '❌ ОШИБКА'; });
+    };
+  }
 }
-
 document.getElementById('btnStart').addEventListener('click', startGame);
 document.getElementById('btnRestart').addEventListener('click', startGame);
 
-/* ═══════ КОЛЛИЗИЯ (god ≠ noclip) ═══════ */
 function onHit() {
-  if (dev.immortal) {
+  const now = performance.now();
+  if (dev.immortal || dev.invincibleForever || now < dev.invincibleUntil) {
     for (let t = 0; t < 3; t++) {
       const p = obPools[t];
       for (let i = 0; i < OB_PER_TYPE; i++)
@@ -1951,27 +2050,21 @@ function onHit() {
   }
   if (boardActive && !dev.disableShield) {
     boardActive = false; shieldBuffTime = 0; shieldMesh.visible = false;
-    elFlash.style.transition = 'none';
-    elFlash.style.opacity = '0.55';
-    requestAnimationFrame(() => {
-      elFlash.style.transition = 'opacity .45s';
-      elFlash.style.opacity = '0';
-    });
+    elFlash.style.transition = 'none'; elFlash.style.opacity = '0.55';
+    requestAnimationFrame(() => { elFlash.style.transition = 'opacity .45s'; elFlash.style.opacity = '0'; });
     for (let t = 0; t < 3; t++) {
       const p = obPools[t];
       for (let i = 0; i < OB_PER_TYPE; i++)
         if (p[i].active && Math.abs(p[i].z) < 2.2) p[i].active = false;
     }
-    SFX.shield();
-    return;
+    SFX.shield(); return;
   }
   gameOver();
 }
 
 let autoplayCooldown = 0;
 function updateAutoplay(dt) {
-  autoplayCooldown -= dt;
-  if (autoplayCooldown > 0) return;
+  autoplayCooldown -= dt; if (autoplayCooldown > 0) return;
   autoplayCooldown = 0.08;
   let danger = null, dangerZ = -999;
   for (let t = 0; t < 3; t++) {
@@ -1988,8 +2081,7 @@ function updateAutoplay(dt) {
     if (t === 2) {
       const leftOK = player.lane > 0 && !laneBlocked(player.lane - 1, danger.z);
       const rightOK = player.lane < 2 && !laneBlocked(player.lane + 1, danger.z);
-      if (leftOK) tryLane(-1);
-      else if (rightOK) tryLane(1);
+      if (leftOK) tryLane(-1); else if (rightOK) tryLane(1);
     } else if (t === 1) { if (player.onGround) tryJump(); }
     else if (t === 0) { if (player.onGround) tryRoll(); }
   }
@@ -2005,26 +2097,22 @@ function laneBlocked(lane, z) {
   return false;
 }
 
-/* ═══════ UPDATE ═══════ */
 function update(dt) {
+  dev.elapsed += dt;
   if (dev.infiniteBuffs.magnet) magnetTimer = 999;
   if (dev.infiniteBuffs.x2) x2Timer = 999;
   if (dev.infiniteBuffs.board) { boardActive = true; shieldBuffTime = 0; }
   if (dev.infiniteCoins) coins = 999999;
-
-  if (shieldBuffTime > 0) {
-    shieldBuffTime -= dt;
-    if (shieldBuffTime <= 0) {
-      shieldBuffTime = 0;
-      if (!dev.infiniteBuffs.board) boardActive = false;
-    }
-  }
+  if (shieldBuffTime > 0) { shieldBuffTime -= dt; if (shieldBuffTime <= 0) { shieldBuffTime = 0; if (!dev.infiniteBuffs.board) boardActive = false; } }
   if (dev.autoplay) updateAutoplay(dt);
 
-  speed = Math.min(BASE_SPEED + distance * 0.004, MAX_SPEED) * dev.speedMultiplier;
+  const distScore = distance + score * 0.3;
+  speed = Math.min(BASE_SPEED + distScore * 0.004, MAX_SPEED) * dev.speedMultiplier;
+  if (dev.turbo) speed *= 3;
+
   const move = speed * dt;
   distance += move;
-  groundMat.uniforms.uScroll.value += move;
+  groundMat.uniforms.uScroll.value += move * dev.gridspeed;
 
   score += SCORE_PER_SEC * dt * (x2Timer > 0 ? 2 : 1);
   if (magnetTimer > 0) magnetTimer -= dt;
@@ -2032,21 +2120,20 @@ function update(dt) {
   if (coinSoundCooldown > 0) coinSoundCooldown -= dt;
   if (boardCooldown > 0) boardCooldown -= dt;
 
+  if (dev.timelimit > 0 && dev.elapsed >= dev.timelimit) { gameOver(); return; }
+
   const targetX = LANE_X[player.lane];
   player.x += (targetX - player.x) * (1 - Math.exp(-17 * dt));
 
   if (!player.onGround) {
-    player.vy += GRAVITY * dt;
-    player.y += player.vy * dt;
+    player.vy += dev.gravity * dt; player.y += player.vy * dt;
     if (player.y <= 0) { player.y = 0; player.vy = 0; player.onGround = true; }
   }
-  if (player.rolling) {
-    player.rollTimer -= dt;
-    if (player.rollTimer <= 0) player.rolling = false;
-  }
+  if (player.rolling) { player.rollTimer -= dt; if (player.rollTimer <= 0) player.rolling = false; }
   player.h = player.rolling ? ROLL_H : STAND_H;
 
-  const pTop = player.y + player.h;
+  const hb = dev.hitbox;
+  const pTop = player.y + player.h * hb;
   const pBottom = player.y;
   const pCenterY = player.y + player.h * 0.5;
 
@@ -2056,13 +2143,19 @@ function update(dt) {
       const o = pool[i];
       if (!o.active) continue;
       o.z += move;
+      o.phase += dt;
+      if (dev.obsJump) o.yOff = Math.sin(o.phase * 3) * 0.4;
+      if (dev.obsMove) { o.x = LANE_X[o.lane] + Math.sin(o.phase * 1.5) * 1.5; }
+      if (dev.obsRotate) o.rot += dt * 2;
+
       if (o.z > DESPAWN_Z) { o.active = false; continue; }
       if (dev.noclip) continue;
       if (o.z < -1.0 || o.z > 1.0) continue;
-      if (Math.abs(o.x - player.x) > 1.15) continue;
+      if (Math.abs(o.x - player.x) > 1.15 * hb) continue;
       let hit = false;
-      if (t === 0) hit = pTop > def.yMin;
-      else if (t === 1) hit = pBottom < def.yMax;
+      const yShift = o.yOff;
+      if (t === 0) hit = pTop > def.yMin + yShift;
+      else if (t === 1) hit = pBottom < def.yMax + yShift;
       else hit = true;
       if (hit) { o.active = false; onHit(); return; }
     }
@@ -2084,9 +2177,9 @@ function update(dt) {
       }
     }
     if (!dev.disableCoins && c.z > -1.25 && c.z < 1.25 &&
-        Math.abs(c.x - player.x) < 1.05 && Math.abs(c.y - pCenterY) < 1.15) {
+        Math.abs(c.x - player.x) < dev.coinRadius && Math.abs(c.y - pCenterY) < 1.15) {
       c.active = false; coins++;
-      score += COIN_SCORE * (x2Timer > 0 ? 2 : 1);
+      score += dev.coinValue * (x2Timer > 0 ? 2 : 1);
       if (coinSoundCooldown <= 0) { SFX.coin(); coinSoundCooldown = 0.09; }
     }
   }
@@ -2097,21 +2190,16 @@ function update(dt) {
     u.z += move; u.rot += dt * 3;
     u.y = 1.1 + Math.sin(u.rot * 2) * 0.15;
     if (u.z > DESPAWN_Z) { u.active = false; continue; }
-    if (u.z > -1.4 && u.z < 1.4 &&
-        Math.abs(u.x - player.x) < 1.2 && Math.abs(u.y - pCenterY) < 1.5) {
+    if (u.z > -1.4 && u.z < 1.4 && Math.abs(u.x - player.x) < 1.2 && Math.abs(u.y - pCenterY) < 1.5) {
       u.active = false;
-      if (u.kind === 0) magnetTimer = MAGNET_TIME;
-      else x2Timer = X2_TIME;
+      if (u.kind === 0) magnetTimer = dev.buffTimeMagnet;
+      else x2Timer = dev.buffTimeX2;
       SFX.powerup();
     }
   }
 
   spawnAccum += move;
-  if (spawnAccum >= nextGap) {
-    spawnAccum = 0;
-    const len = spawnPattern(SPAWN_Z);
-    nextGap = len + 2 + speed * 0.03;
-  }
+  if (spawnAccum >= nextGap) { spawnAccum = 0; const len = spawnPattern(SPAWN_Z); nextGap = len + 2 + speed * 0.03; }
 
   const sx = 1 + (1 - player.h / STAND_H) * 0.45;
   playerGroup.position.set(player.x, player.y + player.h * 0.5, 0);
@@ -2122,8 +2210,7 @@ function update(dt) {
       trailPos[i].x = trailPos[i-1].x; trailPos[i].y = trailPos[i-1].y;
       trailPos[i].sx = trailPos[i-1].sx; trailPos[i].sy = trailPos[i-1].sy;
     }
-    trailPos[0].x = player.x;
-    trailPos[0].y = player.y + player.h * 0.5;
+    trailPos[0].x = player.x; trailPos[0].y = player.y + player.h * 0.5;
     trailPos[0].sx = sx; trailPos[0].sy = player.h;
   }
 
@@ -2134,7 +2221,6 @@ function update(dt) {
     const baseScale = 0.85 + 0.15 * (player.h / STAND_H);
     const pulse = 1 + Math.sin(t * 3) * 0.04;
     shieldMesh.scale.setScalar(baseScale * pulse);
-    shieldMat.opacity = 0.22 + Math.sin(t * 4) * 0.08;
   }
 
   for (let i = 0; i < SIDE_COUNT; i++) {
@@ -2142,80 +2228,222 @@ function update(dt) {
     if (sideArr[i].z > 20) sideArr[i].z -= SIDE_CYCLE;
   }
 
+  if (dev.weather === 'rain' || dev.weather === 'snow') {
+    const speedFactor = dev.weather === 'rain' ? 15 : 4;
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      const p = rainArr[i];
+      p.y -= p.spd * speedFactor * dt;
+      if (p.y < 0) { p.y = 30; p.x = (rnd()-0.5)*40; p.z = (rnd()-0.5)*80; }
+    }
+  }
+
   updateHUD(dt);
 }
 
 /* ═══════ RENDER ═══════ */
 const _m4 = new THREE.Matrix4();
-function renderInstances() {
+const _rainM4 = new THREE.Matrix4();
+const _starM4 = new THREE.Matrix4();
+const _tmpPos = new THREE.Vector3();
+const _tmpQuat = new THREE.Quaternion();
+const _tmpScale = new THREE.Vector3();
+const _yAxis = new THREE.Vector3(0, 1, 0);
+let lastRainbowUpdate = 0, lastChaosUpdate = 0, lastGlitchUpdate = 0;
+const _hslTmp = new THREE.Color();
+
+function applyRainbow(now) {
+  if (now - lastRainbowUpdate < 66) return;
+  lastRainbowUpdate = now;
+  const hue = (now * 0.05) % 360;
+  dev.coinColor.setHSL((hue / 360) % 1, 1, 0.6);
+  dev.obsColors[0].setHSL(((hue + 120) / 360) % 1, 1, 0.5);
+  dev.obsColors[1].setHSL(((hue + 240) / 360) % 1, 1, 0.5);
+  dev.obsColors[2].setHSL(((hue + 60) / 360) % 1, 1, 0.5);
+  dev.puColors[0].setHSL(((hue + 180) / 360) % 1, 1, 0.5);
+  dev.puColors[1].setHSL(((hue + 300) / 360) % 1, 1, 0.5);
+  dev.sideColor.setHSL(((hue + 90) / 360) % 1, 1, 0.6);
+  dev.shieldColor.setHSL(((hue + 200) / 360) % 1, 1, 0.5);
+  shieldMat.color.copy(dev.shieldColor);
+  groundMat.uniforms.uGridColor.value.setHSL(((hue + 30) / 360) % 1, 0.8, 0.35);
+  groundMat.uniforms.uLaneColor.value.setHSL(((hue + 200) / 360) % 1, 0.9, 0.5);
+}
+function applyDisco(now) {
+  if (now - lastRainbowUpdate < 50) return;
+  lastRainbowUpdate = now;
+  const beat = (now / 1000) * (dev.musicBPM / 60);
+  const hue = ((beat % 1) * 360 + Math.floor(beat) * 60) % 360;
+  _hslTmp.setHSL(hue / 360, 1, 0.55);
+  dev.coinColor.copy(_hslTmp);
+  _hslTmp.setHSL(((hue + 180) % 360) / 360, 1, 0.5);
+  dev.sideColor.copy(_hslTmp);
+  _hslTmp.setHSL(((hue + 90) % 360) / 360, 1, 0.5);
+  groundMat.uniforms.uGridColor.value.copy(_hslTmp);
+  groundMat.uniforms.uLaneColor.value.copy(_hslTmp);
+  shieldMat.color.copy(dev.shieldColor);
+}
+function applyChaos(now) {
+  if (now - lastChaosUpdate < 5000) return;
+  lastChaosUpdate = now;
+  const randHue = () => rnd();
+  dev.coinColor.setHSL(randHue(), 1, 0.6);
+  dev.obsColors[0].setHSL(randHue(), 1, 0.5);
+  dev.obsColors[1].setHSL(randHue(), 1, 0.5);
+  dev.obsColors[2].setHSL(randHue(), 1, 0.5);
+  dev.puColors[0].setHSL(randHue(), 1, 0.5);
+  dev.puColors[1].setHSL(randHue(), 1, 0.5);
+  dev.sideColor.setHSL(randHue(), 1, 0.6);
+  dev.shieldColor.setHSL(randHue(), 1, 0.5);
+  shieldMat.color.copy(dev.shieldColor);
+  groundMat.uniforms.uGridColor.value.setHSL(randHue(), 0.8, 0.35);
+  groundMat.uniforms.uLaneColor.value.setHSL(randHue(), 0.9, 0.5);
+  dev.speedMultiplier = 0.5 + rnd() * 1.5;
+}
+
+function renderInstances(now) {
+  if (dev.rainbow) applyRainbow(now);
+  if (dev.disco) applyDisco(now);
+  if (dev.chaos) applyChaos(now);
+
   let n = 0;
   for (let i = 0; i < COIN_MAX; i++) {
     const c = coinsArr[i];
     if (!c.active) continue;
-    _m4.makeRotationY(c.rot);
-    _m4.setPosition(c.x, c.y, c.z);
-    pickupMesh.setMatrixAt(n, _m4);
-    pickupMesh.setColorAt(n, dev.coinColor);
+    _m4.makeRotationY(c.rot); _m4.setPosition(c.x, c.y, c.z);
+    pickupMesh.setMatrixAt(n, _m4); pickupMesh.setColorAt(n, dev.coinColor);
     instShapeIdAttr.array[n] = 0; n++;
   }
   for (let i = 0; i < PU_MAX; i++) {
     const u = puArr[i];
     if (!u.active) continue;
-    _m4.makeRotationY(u.rot);
-    _m4.setPosition(u.x, u.y, u.z);
-    pickupMesh.setMatrixAt(n, _m4);
-    pickupMesh.setColorAt(n, dev.puColors[u.kind]);
+    _m4.makeRotationY(u.rot); _m4.setPosition(u.x, u.y, u.z);
+    pickupMesh.setMatrixAt(n, _m4); pickupMesh.setColorAt(n, dev.puColors[u.kind]);
     instShapeIdAttr.array[n] = 1; n++;
   }
   pickupMesh.count = n;
-  if (n) {
-    pickupMesh.instanceMatrix.needsUpdate = true;
-    pickupMesh.instanceColor.needsUpdate = true;
-    instShapeIdAttr.needsUpdate = true;
-  }
+  if (n) { pickupMesh.instanceMatrix.needsUpdate = true; pickupMesh.instanceColor.needsUpdate = true; instShapeIdAttr.needsUpdate = true; }
+
   let k = 0;
   for (let t = 0; t < 3; t++) {
     const def = OB_DEF[t], pool = obPools[t];
     for (let i = 0; i < OB_PER_TYPE; i++) {
       const o = pool[i];
       if (!o.active) continue;
-      _m4.makeScale(def.w, def.h, def.d);
-      _m4.setPosition(o.x, def.cy, o.z);
-      obMesh.setMatrixAt(k, _m4);
-      obMesh.setColorAt(k, dev.obsColors[t]);
+      _m4.makeScale(def.w * dev.obsScale, def.h * dev.obsScale, def.d * dev.obsScale);
+      if (dev.obsRotate) {
+        _tmpPos.set(o.x, def.cy + o.yOff, o.z);
+        _tmpQuat.setFromAxisAngle(_yAxis, o.rot);
+        _tmpScale.set(def.w * dev.obsScale, def.h * dev.obsScale, def.d * dev.obsScale);
+        _m4.compose(_tmpPos, _tmpQuat, _tmpScale);
+      } else {
+        _m4.setPosition(o.x, def.cy + o.yOff, o.z);
+      }
+      obMesh.setMatrixAt(k, _m4); obMesh.setColorAt(k, dev.obsColors[t]);
       k++;
     }
   }
   obMesh.count = k;
-  if (k) {
-    obMesh.instanceMatrix.needsUpdate = true;
-    obMesh.instanceColor.needsUpdate = true;
-  }
+  if (k) { obMesh.instanceMatrix.needsUpdate = true; obMesh.instanceColor.needsUpdate = true; }
+
   if (dev.trail && trailMesh.visible) {
     for (let i = 0; i < TRAIL_LEN; i++) {
-      const p = trailPos[i];
-      const age = i / TRAIL_LEN;
+      const p = trailPos[i]; const age = i / TRAIL_LEN;
       _m4.makeScale(p.sx * (1 - age*0.5), p.sy * (1 - age*0.5), 1);
       _m4.setPosition(p.x, p.y, 0);
       trailMesh.setMatrixAt(i, _m4);
       _trailColor.setRGB(0, 0.9*(1-age), 1.0*(1-age));
       trailMesh.setColorAt(i, _trailColor);
     }
-    trailMesh.instanceMatrix.needsUpdate = true;
-    trailMesh.instanceColor.needsUpdate = true;
+    trailMesh.instanceMatrix.needsUpdate = true; trailMesh.instanceColor.needsUpdate = true;
   }
-  const st = performance.now() * 0.002;
-  for (let i = 0; i < SIDE_COUNT; i++) {
-    const s = sideArr[i];
-    _m4.makeScale(0.6, s.h, 0.6);
-    _m4.setPosition(s.x, s.h / 2, s.z);
-    sideMesh.setMatrixAt(i, _m4);
-    const bright = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(st + s.phase));
-    _sideTmp.copy(dev.sideColor).multiplyScalar(bright);
-    sideMesh.setColorAt(i, _sideTmp);
+
+  if (sideMesh.visible) {
+    const st = now * 0.002;
+    for (let i = 0; i < sideMesh.count; i++) {
+      const s = sideArr[i];
+      _m4.makeScale(0.6, s.h, 0.6); _m4.setPosition(s.x, s.h / 2, s.z);
+      sideMesh.setMatrixAt(i, _m4);
+      const bright = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(st + s.phase));
+      _sideTmp.copy(dev.sideColor).multiplyScalar(bright);
+      sideMesh.setColorAt(i, _sideTmp);
+    }
+    sideMesh.instanceMatrix.needsUpdate = true; sideMesh.instanceColor.needsUpdate = true;
   }
-  sideMesh.instanceMatrix.needsUpdate = true;
-  sideMesh.instanceColor.needsUpdate = true;
+
+  if (rainMesh.visible) {
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      const p = rainArr[i];
+      _rainM4.makeTranslation(p.x, p.y, p.z);
+      rainMesh.setMatrixAt(i, _rainM4);
+    }
+    rainMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  if (starMesh.visible) {
+    for (let i = 0; i < STAR_COUNT; i++) {
+      const s = starArr[i];
+      _starM4.makeTranslation(s.x, s.y, s.z);
+      starMesh.setMatrixAt(i, _starM4);
+    }
+    starMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  if (dev.hitboxes) {
+    let fi = 0;
+    for (let t = 0; t < 3; t++) {
+      const def = OB_DEF[t], pool = obPools[t];
+      for (let i = 0; i < OB_PER_TYPE; i++) {
+        const o = pool[i];
+        if (!o.active) continue;
+        const w2 = def.w * dev.obsScale / 2, h2 = def.h * dev.obsScale / 2, d2 = def.d * dev.obsScale / 2;
+        const cy = def.cy + o.yOff;
+        const cx = o.x, cz = o.z;
+        const x1=cx-w2, x2=cx+w2, y1=cy-h2, y2=cy+h2, z1=cz-d2, z2=cz+d2;
+        hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z1; hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z1;
+        hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z1; hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z2;
+        hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z2; hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z2;
+        hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z2; hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z1;
+        hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z1; hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z1;
+        hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z1; hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z2;
+        hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z2; hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z2;
+        hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z2; hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z1;
+        hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z1; hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z1;
+        hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z1; hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z1;
+        hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z2; hitboxBuffer[fi++]=x2; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z2;
+        hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y1; hitboxBuffer[fi++]=z2; hitboxBuffer[fi++]=x1; hitboxBuffer[fi++]=y2; hitboxBuffer[fi++]=z2;
+      }
+    }
+    hitboxAttr.needsUpdate = true;
+    hitboxGeo.setDrawRange(0, fi / 3);
+    playerHitbox.position.set(player.x, player.y + player.h * 0.5, 0);
+    playerHitbox.scale.set(0.8 * dev.hitbox, player.h * dev.hitbox, 0.8 * dev.hitbox);
+  }
+}
+
+/* ═══════ CAMERA ═══════ */
+const _camShakeVec = new THREE.Vector3();
+function updateCamera() {
+  if (dev.freezeCam) return;
+  if (dev.cameraMode === 'cinematic') {
+    const t = performance.now() * 0.0003;
+    camera.position.x = Math.sin(t) * 8;
+    camera.position.z = 10 + Math.cos(t * 0.7) * 3;
+    camera.position.y = 5 + Math.sin(t * 1.3) * 2;
+    camera.lookAt(0, 1.5, -15);
+    return;
+  }
+  const targetFov = 72 / dev.camZoom;
+  if (Math.abs(camera.fov - targetFov) > 0.01) {
+    camera.fov += (targetFov - camera.fov) * 0.2;
+    camera.updateProjectionMatrix();
+  }
+  let lx = dev.camLook.x, ly = dev.camLook.y, lz = dev.camLook.z;
+  if (dev.camShake > 0) {
+    const s = dev.camShake * 0.3;
+    lx += (rnd() - 0.5) * s;
+    ly += (rnd() - 0.5) * s;
+    lz += (rnd() - 0.5) * s * 0.5;
+  }
+  camera.lookAt(lx, ly, lz);
 }
 
 /* ═══════ LOOP ═══════ */
@@ -2231,6 +2459,7 @@ function loop(now) {
   if (dt > MAX_DT) dt = MAX_DT;
   if (dt < 0) dt = 0;
   loopDtAvg = loopDtAvg * 0.9 + dt * 0.1;
+
   if (dev.showFps) {
     fpsAccum += dt; fpsFrames++;
     if (fpsAccum >= 0.5) {
@@ -2238,11 +2467,30 @@ function loop(now) {
       fpsAccum = 0; fpsFrames = 0;
     }
   }
+
+  if (benchmarkDur > 0 && !benchmarkDone) {
+    benchmarkFrames++;
+    if (now - benchmarkStart >= benchmarkDur) {
+      const fps = benchmarkFrames / (benchmarkDur / 1000);
+      devPrint('─── BENCHMARK ───', 'info');
+      devPrint('Средний FPS: ' + fps.toFixed(1), 'ok');
+      devPrint('Фреймов: ' + benchmarkFrames, 'ok');
+      devPrint('Draw calls: ' + renderer.info.render.calls, 'ok');
+      benchmarkDone = true; benchmarkDur = 0;
+    }
+  }
+
   const scaledDt = dt * dev.timeScale;
-  if (gameState === 'play') update(scaledDt);
-  else if (gameState === 'menu') {
+
+  if (gameState === 'play') {
+    if (dev.stepMode) {
+      if (dev.stepAdvance) { update(1/60); dev.stepAdvance = false; }
+    } else {
+      update(scaledDt);
+    }
+  } else if (gameState === 'menu') {
     const mm = dt * 9;
-    groundMat.uniforms.uScroll.value += mm;
+    groundMat.uniforms.uScroll.value += mm * dev.gridspeed;
     for (let i = 0; i < SIDE_COUNT; i++) {
       sideArr[i].z += mm * 0.5;
       if (sideArr[i].z > 20) sideArr[i].z -= SIDE_CYCLE;
@@ -2250,7 +2498,7 @@ function loop(now) {
     playerGroup.position.set(player.x, player.y + player.h * 0.5, 0);
   } else if (gameState === 'over') {
     const mm = dt * 1.5;
-    groundMat.uniforms.uScroll.value += mm;
+    groundMat.uniforms.uScroll.value += mm * dev.gridspeed;
     for (let i = 0; i < SIDE_COUNT; i++) {
       sideArr[i].z += mm;
       if (sideArr[i].z > 20) sideArr[i].z -= SIDE_CYCLE;
@@ -2259,38 +2507,32 @@ function loop(now) {
   } else if (gameState === 'paused') {
     shieldMesh.visible = boardActive && !dev.disableShield;
   }
-  renderInstances();
+
+  if (dev.glitch > 0 && now - lastGlitchUpdate > 33) {
+    lastGlitchUpdate = now;
+    applyVisualFilters();
+  }
+
+  camera.position.copy(_camBasePos);
+  updateCamera();
+  renderInstances(now);
   renderer.render(scene, camera);
 }
 
 /* ═══════ SETTINGS / RECORDS UI ═══════ */
-const elSettings = document.getElementById('settings');
-const elRecords = document.getElementById('records');
-const elSetMusic = document.getElementById('setMusic');
-const elSetFps = document.getElementById('setFps');
-const elSetName = document.getElementById('setName');
+const elSettings = document.getElementById('settings'), elRecords = document.getElementById('records');
+const elSetMusic = document.getElementById('setMusic'), elSetFps = document.getElementById('setFps'), elSetName = document.getElementById('setName');
 
 elSetMusic.addEventListener('change', e => {
-  if (e.target.checked) { ensureAudio(); startMusic(); }
+  if (e.target.checked) { ensureAudio(); dev.musicStyle = dev.musicStyle === 'off' ? 'arp' : dev.musicStyle; startMusic(); }
   else stopMusic();
 });
-elSetFps.addEventListener('change', e => {
-  dev.showFps = e.target.checked;
-  elFps.style.display = dev.showFps ? 'block' : 'none';
-});
-elSetName.addEventListener('input', e => {
-  savePlayerName(e.target.value.trim().slice(0, 16) || 'Player');
-});
+elSetFps.addEventListener('change', e => { dev.showFps = e.target.checked; elFps.style.display = dev.showFps ? 'block' : 'none'; });
+elSetName.addEventListener('input', e => { savePlayerName(e.target.value.trim().slice(0, 16) || 'Player'); });
 elSetName.value = loadPlayerName();
 
-document.getElementById('btnRecords').addEventListener('click', () => {
-  SFX.click();
-  renderRecordsList('recordsList', 10);
-  elRecords.classList.remove('hide');
-});
-document.getElementById('recordsClose').addEventListener('click', () => {
-  SFX.click(); elRecords.classList.add('hide');
-});
+document.getElementById('btnRecords').addEventListener('click', () => { SFX.click(); renderRecordsList('recordsList', 10); elRecords.classList.remove('hide'); });
+document.getElementById('recordsClose').addEventListener('click', () => { SFX.click(); elRecords.classList.add('hide'); });
 document.getElementById('btnSettings').addEventListener('click', () => {
   SFX.click();
   elSetMusic.checked = musicPlaying;
@@ -2298,23 +2540,45 @@ document.getElementById('btnSettings').addEventListener('click', () => {
   elSetName.value = loadPlayerName();
   elSettings.classList.remove('hide');
 });
-document.getElementById('settingsClose').addEventListener('click', () => {
-  SFX.click(); elSettings.classList.add('hide');
-});
+document.getElementById('settingsClose').addEventListener('click', () => { SFX.click(); elSettings.classList.add('hide'); });
 
-/* RESIZE */
 addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.setSize(innerWidth, innerHeight);
 });
 
-/* AUTO-RESTORE */
 if (isDevAuthorized()) dev.active = true;
 updateMenuHint();
+
+applyVisualFilters(); applyHudStyles(); applyFog(); applySkybox();
+applyGroundPattern(); applySideVisibility(); applyShield(); applyWeather(); applyTimeOfDay();
+applyWireframe(); applyPlayerAppearance(); applyObstacleAppearance(); applyCameraPreset();
+
+const persistList = loadPersist();
+if (persistList.length) {
+  console.log('[Persist] Replaying ' + persistList.length + ' commands');
+  persistList.forEach(raw => {
+    try {
+      const tokens = raw.trim().split(/\s+/);
+      actuallyRunCommand(tokens[0].toLowerCase(), tokens.slice(1), true);
+    } catch(e) { console.warn('Persist replay failed:', raw, e); }
+  });
+}
+
+const urlParams = new URLSearchParams(location.search);
+const sharedScore = urlParams.get('score');
+const sharedName = urlParams.get('name');
+if (sharedScore) {
+  const sub = document.getElementById('menuSub');
+  if (sub) {
+    sub.innerHTML = `🎮 ${escapeHtml(sharedName || 'Игрок')} набрал ${sharedScore} очков!<br>Сможешь больше?`;
+    sub.style.lineHeight = '1.4'; sub.style.color = '#ffd21e'; sub.style.textShadow = '0 0 10px #ffd21e';
+  }
+  window.history.replaceState({}, document.title, location.pathname);
+}
 
 requestAnimationFrame(loop);
 </script>
 </body>
-</html>
+ </html>
