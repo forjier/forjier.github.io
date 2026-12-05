@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<title>NEON RUNNER v1.11.1</title>
+<title>NEON RUNNER v1.12.0</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#05010f;
@@ -124,6 +124,9 @@
   .vol-val{color:#ffd21e;font-weight:700;font-size:14px;letter-spacing:1px}
   .ver{position:absolute;bottom:-22px;left:0;right:0;text-align:center;
     font-size:10px;letter-spacing:3px;color:#7a5cff;opacity:.5;pointer-events:none}
+  #menuDevHint{display:none;font-size:9px;color:#7a5cff;opacity:.55;
+    letter-spacing:2px;margin-top:2px;text-shadow:none}
+  #menuDevHint b{color:#00ffc8;text-shadow:0 0 6px #00ffc8}
   #devTrigger,#devTriggerMenu{
     position:absolute;bottom:8px;right:8px;
     width:32px;height:32px;border-radius:50%;
@@ -295,6 +298,7 @@
         <button class="main secondary" id="btnSettings">⚙ НАСТРОЙКИ</button>
       </div>
     </div>
+    <div id="menuDevHint">нажмите <b>/</b> для консоли</div>
     <button id="devTriggerMenu" title="System">⚙</button>
     <div class="ver" data-ver></div>
   </div>
@@ -421,7 +425,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.11.1';
+const VERSION = '1.12.0';
 document.querySelectorAll('[data-ver]').forEach(el => el.textContent = 'v' + VERSION);
 
 /* ═══════ КОНСТАНТЫ ═══════ */
@@ -458,6 +462,9 @@ const dev = {
   lang: 'ru',
   coinDensity: 1,
   cheatDontShow: false,
+  // NEW: настраиваемый КД щита
+  shieldCooldownEnabled: true,
+  shieldCooldownTime: BOARD_CD_TIME,
   coinColor: new THREE.Color(0xffd21e),
   obsColors: [new THREE.Color(0xb026ff), new THREE.Color(0x00e5ff), new THREE.Color(0xff2255)],
   puColors: [new THREE.Color(0xff2fb0), new THREE.Color(0xffd21e)],
@@ -489,7 +496,6 @@ function ensureAudio() {
   }
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 }
-
 function beep(freq, dur, type = 'sine', vol = 0.2, slideTo = null) {
   if (dev.soundOff || !audioCtx || !masterGain || volume < 0.005) return;
   const t = audioCtx.currentTime;
@@ -690,15 +696,11 @@ scene.add(trailMesh);
 const trailPos = [];
 for (let i = 0; i < TRAIL_LEN; i++) trailPos.push({ x:0, y:0, sx:1, sy:STAND_H });
 
-/* ═══════ ЩИТ — простая полупрозрачная сфера ═══════ */
+/* ═══════ ЩИТ ═══════ */
 const SHIELD_R = 1.3;
 const shieldMat = new THREE.MeshBasicMaterial({
-  color: 0x00ffc8,
-  transparent: true,
-  opacity: 0.28,
-  blending: THREE.AdditiveBlending,
-  depthWrite: false,
-  side: THREE.DoubleSide
+  color: 0x00ffc8, transparent: true, opacity: 0.28,
+  blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
 });
 const shieldMesh = new THREE.Mesh(new THREE.SphereGeometry(SHIELD_R, 32, 24), shieldMat);
 shieldMesh.visible = false;
@@ -786,7 +788,6 @@ scene.add(pickupMesh);
 const coinsArr = new Array(COIN_MAX);
 for (let i = 0; i < COIN_MAX; i++)
   coinsArr[i] = { active: false, x: 0, y: 0, z: 0, rot: 0 };
-// ПАТЧ 3: убрали поле color из бонусов — цвет берём из dev.puColors[kind] в renderInstances
 const puArr = new Array(PU_MAX);
 for (let i = 0; i < PU_MAX; i++)
   puArr[i] = { active: false, x: 0, y: 0, z: 0, rot: 0, kind: 0 };
@@ -875,14 +876,14 @@ let magnetTimer = 0, x2Timer = 0, boardActive = false, boardCooldown = 0;
 let spawnAccum = 0, nextGap = 0, coinSoundCooldown = 0, shieldBuffTime = 0;
 let runIsCheat = false;
 
-// ПАТЧ 2: проверка фактического harmful-состояния
 function checkHarmfulState() {
   return dev.immortal || dev.noclip || dev.noObstacles ||
     dev.infiniteCoins ||
     dev.infiniteBuffs.magnet || dev.infiniteBuffs.x2 || dev.infiniteBuffs.board ||
     dev.autoplay || dev.coinDensity !== 1 ||
     dev.speedMultiplier !== 1 || dev.timeScale !== 1 ||
-    dev.magnetR2 !== DEFAULT_MAGNET_R2 || dev.jumpV !== JUMP_V;
+    dev.magnetR2 !== DEFAULT_MAGNET_R2 || dev.jumpV !== JUMP_V ||
+    !dev.shieldCooldownEnabled || dev.shieldCooldownTime < BOARD_CD_TIME;
 }
 
 const I18N = {
@@ -933,7 +934,6 @@ function spawnObstacle(type, lane, z) {
     }
   }
 }
-// ПАТЧ 3: убрали u.color.copy — цвет берётся из dev.puColors[kind] при рендере
 function spawnPowerup(kind, lane, z) {
   for (let i = 0; i < PU_MAX; i++) {
     const u = puArr[i];
@@ -1005,10 +1005,12 @@ function tryRoll() {
 function tryBoard() {
   if (dev.disableShield) return;
   if (gameState !== 'play' || boardActive) return;
-  if (boardCooldown > 0 && !dev.infiniteBuffs.board) { SFX.error(); return; }
+  // КД применяется только если включён
+  if (dev.shieldCooldownEnabled && boardCooldown > 0 && !dev.infiniteBuffs.board) { SFX.error(); return; }
   if (coins >= BOARD_COST || dev.infiniteCoins || dev.infiniteBuffs.board) {
     if (!dev.infiniteCoins && !dev.infiniteBuffs.board) coins -= BOARD_COST;
-    boardActive = true; boardCooldown = BOARD_CD_TIME;
+    boardActive = true;
+    boardCooldown = dev.shieldCooldownEnabled ? dev.shieldCooldownTime : 0;
     SFX.board();
   }
 }
@@ -1025,6 +1027,13 @@ addEventListener('keydown', e => {
     case 'KeyP': case 'Escape':
       if (gameState === 'play') pauseGame();
       else if (gameState === 'paused') resumeGame();
+      break;
+    // NEW: / — быстрый доступ к консоли для авторизованных
+    case 'Slash':
+      if (dev.active || isDevAuthorized()) {
+        e.preventDefault();
+        handleDevOpen();
+      }
       break;
     case 'Enter':
       if (gameState === 'menu' || gameState === 'over') startGame();
@@ -1080,6 +1089,7 @@ const elVolVal2 = document.getElementById('volVal2');
 const elFps = document.getElementById('fpsDisplay');
 const elUI = document.getElementById('ui');
 const elCheatBadge = document.getElementById('cheatBadge');
+const elMenuDevHint = document.getElementById('menuDevHint');
 
 function setVolume(v) {
   volume = clamp(v, 0, 1);
@@ -1099,7 +1109,7 @@ function refreshHUD() {
   elCoins.textContent = dev.infiniteCoins ? '∞' : coins;
   if (dev.disableShield) elBoard.className = '';
   else if (boardActive) { elBoard.textContent = t.shieldActive; elBoard.className = 'active'; }
-  else if (boardCooldown > 0 && !dev.infiniteBuffs.board) {
+  else if (dev.shieldCooldownEnabled && boardCooldown > 0 && !dev.infiniteBuffs.board) {
     elBoard.textContent = t.shieldCd + Math.ceil(boardCooldown) + t.cdSuffix;
     elBoard.className = 'cd';
   } else if (coins >= BOARD_COST || dev.infiniteCoins || dev.infiniteBuffs.board) {
@@ -1118,6 +1128,9 @@ let hudTimer = 0;
 function updateHUD(dt) { hudTimer += dt; if (hudTimer < 0.07) return; hudTimer = 0; refreshHUD(); }
 function updateDevBtnVisibility() { elBtnDevFloat.style.display = (gameState === 'play') ? 'flex' : 'none'; }
 function updateCheatBadge() { elCheatBadge.classList.toggle('on', runIsCheat); }
+function updateMenuHint() {
+  elMenuDevHint.style.display = (dev.active || isDevAuthorized()) ? 'block' : 'none';
+}
 
 /* ═══════ DEV CONSOLE ═══════ */
 const DEV_PASSWORD = 'Mms251067!?.';
@@ -1200,8 +1213,8 @@ const DEV_COMMANDS = [
   { cmd:'clear', desc:'очистить лог', ctx:A },
   { cmd:'profile', desc:'FPS, draw calls, треугольники', ctx:A },
   { cmd:'logout', desc:'удалить cookie', ctx:A },
-  { cmd:'god', desc:'бессмертие', ctx:A },
-  { cmd:'noclip', desc:'сквозь препятствия', ctx:A },
+  { cmd:'god', desc:'бессмертие (ломает препятствия)', ctx:A },
+  { cmd:'noclip', desc:'сквозь препятствия (без реакции)', ctx:A },
   { cmd:'noobs', desc:'выключить препятствия', ctx:A },
   { cmd:'kill', desc:'мгновенный game over', ctx:PP },
   { cmd:'tp <0|1|2>', desc:'телепорт в полосу', ctx:PP },
@@ -1230,6 +1243,7 @@ const DEV_COMMANDS = [
   { cmd:'spawn magnet', desc:'магнит в полосе', ctx:PP },
   { cmd:'spawn x2', desc:'×2 в полосе', ctx:PP },
   { cmd:'clearcd', desc:'сбросить КД щита', ctx:PP },
+  { cmd:'shieldcd <sec|on|off>', desc:'КД щита: секунды / вкл / выкл', ctx:A },
   { cmd:'disable shield', desc:'выключить щит', ctx:A },
   { cmd:'cam <z>', desc:'позиция камеры по Z', ctx:MP },
   { cmd:'fov <deg>', desc:'угол обзора (72)', ctx:MP },
@@ -1245,12 +1259,26 @@ const DEV_COMMANDS = [
 const CTX_LABEL = { menu:'MENU', pause:'PAUSE', play:'PLAY' };
 const CTX_COLOR = { menu:'#00e5ff', pause:'#ffd21e', play:'#ff2fb0' };
 
-// ПАТЧ 1: coindensity в списке читов
 const HARMFUL_CMDS = new Set([
   'god','noclip','noobs','inf','buff','speed','slowmo',
   'coins','score','tp','rain','spawn','clearcd',
-  'autoplay','magnetradius','jump','coindensity'
+  'autoplay','magnetradius','jump','coindensity','shieldcd'
 ]);
+
+// NEW: shieldcd является читом только если ослабляет игру
+function isCommandHarmful(cmd, args) {
+  if (!HARMFUL_CMDS.has(cmd)) return false;
+  if (cmd === 'shieldcd') {
+    if (!args.length) return false;
+    const sub = (args[0] || '').toLowerCase();
+    if (sub === 'on') return false;
+    if (sub === 'off') return true;
+    const v = parseFloat(sub);
+    if (!isFinite(v)) return false;
+    return v < BOARD_CD_TIME;
+  }
+  return true;
+}
 
 const COLOR_TARGETS = {
   ground: () => scene.fog.color,
@@ -1344,7 +1372,7 @@ function printFullHelp() {
     devPrintRich(line);
   });
   devPrint('Цвета: ground, grid, lane, player, playerEdge, coin, obs0, obs1, obs2, magnet, x2, shield, side', 'info');
-  devPrint('Tab — автодополнение, клик по строке — вставить, ↑/↓ — история.', 'info');
+  devPrint('Tab — автодополнение, клик по строке — вставить, ↑/↓ — история, / — открыть/закрыть.', 'info');
 }
 
 function setPassVisible(v) {
@@ -1382,6 +1410,7 @@ function openConsole() {
   elDevConsole.classList.remove('hide');
   dev.active = true;
   updateCtxLabel();
+  updateMenuHint();
   if (!elDevLog.dataset.init) {
     elDevLog.dataset.init = '1';
     devPrint('Доступ разрешён. Контекст: ' + CTX_LABEL[consoleOpenedFrom] + '. "help" или "?".', 'info');
@@ -1470,7 +1499,7 @@ function devProcessCommand(raw) {
     return;
   }
 
-  const isHarmful = HARMFUL_CMDS.has(cmd);
+  const isHarmful = isCommandHarmful(cmd, args);
   if (isHarmful && !dev.cheatDontShow && !runIsCheat) {
     pendingExec = { cmd, args };
     showCheatWarn();
@@ -1485,10 +1514,10 @@ function actuallyRunCommand(cmd, args) {
     case 'help': printFullHelp(); break;
     case 'god':
       dev.immortal = !dev.immortal;
-      devPrint('Бессмертие: ' + (dev.immortal?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+      devPrint('God (бессмертие, ломает препятствия): ' + (dev.immortal?'ВКЛ':'ВЫКЛ'), 'ok'); break;
     case 'noclip':
       dev.noclip = !dev.noclip;
-      devPrint('Noclip: ' + (dev.noclip?'ВКЛ':'ВЫКЛ'), 'ok'); break;
+      devPrint('Noclip (сквозь препятствия, без реакции): ' + (dev.noclip?'ВКЛ':'ВЫКЛ'), 'ok'); break;
     case 'noobs':
       dev.noObstacles = !dev.noObstacles;
       if (dev.noObstacles) for (let t = 0; t < 3; t++)
@@ -1624,6 +1653,28 @@ function actuallyRunCommand(cmd, args) {
       break;
     }
     case 'clearcd': boardCooldown = 0; devPrint('КД щита сброшен', 'ok'); break;
+    case 'shieldcd': {
+      const sub = (args[0] || '').toLowerCase();
+      if (!sub) {
+        devPrint('КД щита: ' + (dev.shieldCooldownEnabled ? dev.shieldCooldownTime + 'с' : 'ВЫКЛ'), 'info');
+        break;
+      }
+      if (sub === 'off') {
+        dev.shieldCooldownEnabled = false;
+        boardCooldown = 0;
+        devPrint('КД щита: ВЫКЛ', 'ok');
+      } else if (sub === 'on') {
+        dev.shieldCooldownEnabled = true;
+        devPrint('КД щита: ВКЛ (' + dev.shieldCooldownTime + 'с)', 'ok');
+      } else {
+        const v = parseFloat(sub);
+        if (!isFinite(v) || v < 0 || v > 300) { devPrint('Ошибка: 0..300 / on / off', 'err'); break; }
+        dev.shieldCooldownTime = v;
+        dev.shieldCooldownEnabled = true;
+        devPrint('КД щита: ' + v + 'с', 'ok');
+      }
+      break;
+    }
     case 'disable': {
       const sub = (args[0] || '').toLowerCase();
       if (sub === 'sound') {
@@ -1692,10 +1743,12 @@ function actuallyRunCommand(cmd, args) {
       devPrint('Музыка: ' + (musicPlaying?'ВКЛ':'ВЫКЛ'), 'ok');
       devPrint('Чит-статус: ' + (runIsCheat?'⚠ ДА':'✓ НЕТ'), 'ok');
       devPrint('Harmful сейчас: ' + (checkHarmfulState()?'ДА':'нет'), 'ok');
+      devPrint('КД щита: ' + (dev.shieldCooldownEnabled ? dev.shieldCooldownTime + 'с' : 'ВЫКЛ'), 'ok');
       break;
     }
     case 'logout':
       clearAuth(); dev.active = false;
+      updateMenuHint();
       elDevConsole.classList.add('hide');
       devPrint('Cookie/localStorage очищены.', 'ok'); break;
     case 'reset':
@@ -1707,6 +1760,9 @@ function actuallyRunCommand(cmd, args) {
       dev.showFps = false; dev.ghost = false; dev.trail = false; dev.autoplay = false;
       dev.disableCoins = false; dev.disableShield = false;
       dev.coinDensity = 1;
+      dev.shieldCooldownEnabled = true;
+      dev.shieldCooldownTime = BOARD_CD_TIME;
+      boardCooldown = 0;
       dev.coinColor.setHex(0xffd21e);
       dev.obsColors[0].setHex(0xb026ff); dev.obsColors[1].setHex(0x00e5ff); dev.obsColors[2].setHex(0xff2255);
       dev.puColors[0].setHex(0xff2fb0); dev.puColors[1].setHex(0xffd21e);
@@ -1832,7 +1888,6 @@ function resetGame() {
   shieldMesh.visible = false;
   refreshHUD();
 }
-// ПАТЧ 2: после resetGame в startGame проверяем фактическое harmful-состояние
 function startGame() {
   ensureAudio(); startMusic(); SFX.click();
   resetGame();
@@ -1877,9 +1932,10 @@ function gameOver() {
 document.getElementById('btnStart').addEventListener('click', startGame);
 document.getElementById('btnRestart').addEventListener('click', startGame);
 
-/* ═══════ КОЛЛИЗИЯ / АВТОПИЛОТ ═══════ */
+/* ═══════ КОЛЛИЗИЯ (god ≠ noclip) ═══════ */
 function onHit() {
-  if (dev.immortal || dev.noclip) {
+  // god (immortal): препятствие удаляется, игрок не умирает
+  if (dev.immortal) {
     for (let t = 0; t < 3; t++) {
       const p = obPools[t];
       for (let i = 0; i < OB_PER_TYPE; i++)
@@ -1995,7 +2051,9 @@ function update(dt) {
       if (!o.active) continue;
       o.z += move;
       if (o.z > DESPAWN_Z) { o.active = false; continue; }
-      if (dev.noclip || dev.immortal) continue;
+      // noclip: полное игнорирование коллизии (препятствие пролетает)
+      if (dev.noclip) continue;
+      // god (immortal): коллизия проверяется, но onHit() не убивает
       if (o.z < -1.0 || o.z > 1.0) continue;
       if (Math.abs(o.x - player.x) > 1.15) continue;
       let hit = false;
@@ -2096,7 +2154,6 @@ function renderInstances() {
     pickupMesh.setColorAt(n, dev.coinColor);
     instShapeIdAttr.array[n] = 0; n++;
   }
-  // ПАТЧ 3: цвет берётся из dev.puColors[kind], а не из u.color
   for (let i = 0; i < PU_MAX; i++) {
     const u = puArr[i];
     if (!u.active) continue;
@@ -2251,6 +2308,7 @@ addEventListener('resize', () => {
 
 /* AUTO-RESTORE */
 if (isDevAuthorized()) dev.active = true;
+updateMenuHint();
 
 requestAnimationFrame(loop);
 </script>
