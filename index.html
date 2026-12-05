@@ -346,7 +346,9 @@ import * as THREE from 'three';
 
 const VERSION = '1.16.0';
 document.querySelectorAll('[data-ver]').forEach(el => el.textContent = 'v' + VERSION);
-
+ 
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x05010f, 40, 150);
 /* ═══════ КОНСТАНТЫ ═══════ */
 const LANE_X = [-2, 0, 2];
 const SPAWN_Z = -140, DESPAWN_Z = 16;
@@ -363,9 +365,7 @@ const RAIN_COUNT = 200, STAR_COUNT = 300;
 const CUSTOM_SLOTS = 24;
 
 /* ═══════ ЗАЩИЩЁННЫЕ КОДЫ ═══════
-   Коды обфусцированы (ROT13 + reverse + сдвиг цифр).
-   ВНИМАНИЕ: это obfuscation, а не криптография — опытный пользователь
-   с DevTools может декодировать. Задача — защита от любопытных. */
+
 const _C = {
   god: '2222', noclip: 'KCVYPBA', noobs: 'KGFBUT', inf: 'LGVAVSAV',
   buff: 'GFBBO', speed: 'GFNS', slowmo: 'JBYF', coins: 'UPVE',
@@ -739,8 +739,6 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
 renderer.setSize(innerWidth, innerHeight);
 renderer.setClearColor(0x05010f, 1);
-const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x05010f, 40, 150);
 const camera = new THREE.PerspectiveCamera(72, innerWidth / innerHeight, 0.1, 500);
 camera.position.set(0, 4.3, 9.5);
 camera.lookAt(0, 1.3, -11);
