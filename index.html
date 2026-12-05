@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<title>NEON RUNNER v1.8.0</title>
+<title>NEON RUNNER v1.8.1</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#05010f;
@@ -284,7 +284,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.8.0';
+const VERSION = '1.8.1';
 document.querySelectorAll('[data-ver]').forEach(el => el.textContent = 'v' + VERSION);
 
 /* ═══════ КОНСТАНТЫ ═══════ */
@@ -1026,6 +1026,61 @@ function updateHUD(dt) {
 /* ═══════ DEV CONSOLE ═══════ */
 const DEV_PASSWORD = 'Mms251067!?.';
 
+/* ─── Cookie / LocalStorage persistence ─── */
+const COOKIE_NAME = 'neon_dev_auth';
+const COOKIE_DAYS = 30;
+
+function devHash(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = (h * 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+function setCookie(name, value, days) {
+  const exp = new Date();
+  exp.setTime(exp.getTime() + days * 86400000);
+  document.cookie = name + '=' + encodeURIComponent(value) +
+    '; expires=' + exp.toUTCString() + '; path=/; SameSite=Lax';
+}
+
+function getCookie(name) {
+  const parts = document.cookie.split(';');
+  for (let i = 0; i < parts.length; i++) {
+    const c = parts[i].trim();
+    const eq = c.indexOf('=');
+    if (eq > 0 && c.slice(0, eq) === name)
+      return decodeURIComponent(c.slice(eq + 1));
+  }
+  return null;
+}
+
+function deleteCookie(name) {
+  document.cookie = name + '=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax';
+}
+
+function isDevAuthorized() {
+  const expected = devHash(DEV_PASSWORD);
+  if (getCookie(COOKIE_NAME) === expected) return true;
+  try {
+    if (localStorage.getItem(COOKIE_NAME) === expected) return true;
+  } catch {}
+  return false;
+}
+
+function saveAuth() {
+  const h = devHash(DEV_PASSWORD);
+  setCookie(COOKIE_NAME, h, COOKIE_DAYS);
+  try { localStorage.setItem(COOKIE_NAME, h); } catch {}
+}
+
+function clearAuth() {
+  deleteCookie(COOKIE_NAME);
+  try { localStorage.removeItem(COOKIE_NAME); } catch {}
+}
+
 const elDevTrigger = document.getElementById('devTrigger');
 const elDevPass    = document.getElementById('devPass');
 const elPassInput  = document.getElementById('passInput');
@@ -1083,7 +1138,8 @@ const DEV_COMMANDS = [
   { cmd: 'fps',               desc: 'счётчик FPS' },
   { cmd: 'title <text>',      desc: 'заголовок вкладки' },
   { cmd: 'lang <ru|en>',      desc: 'язык HUD' },
-  { cmd: 'disable sound',     desc: 'выключить звук' }
+  { cmd: 'disable sound',     desc: 'выключить звук' },
+  { cmd: 'logout',            desc: 'удалить cookie и запросить пароль снова' }
 ];
 
 function devPrint(text, cls = '') {
@@ -1205,6 +1261,12 @@ elPassToggle.addEventListener('click', () => {
 
 elDevTrigger.addEventListener('click', () => {
   SFX.click();
+  // Уже авторизован (cookie/localStorage) — сразу открываем консоль
+  if (dev.active || isDevAuthorized()) {
+    openConsole();
+    return;
+  }
+  // Первый вход — запрашиваем пароль
   elDevPass.classList.remove('hide');
   elPassInput.value = '';
   setPassVisible(false);
@@ -1216,17 +1278,23 @@ elDevTrigger.addEventListener('click', () => {
 function closePass() { elDevPass.classList.add('hide'); }
 elPassCancel.addEventListener('click', () => { SFX.click(); closePass(); });
 
+function openConsole() {
+  elDevConsole.classList.remove('hide');
+  dev.active = true;
+  if (!elDevLog.dataset.init) {
+    elDevLog.dataset.init = '1';
+    devPrint('Доступ разрешён. Введите "help" или нажмите "?" для списка команд.', 'info');
+  }
+  elDevInput.focus();
+  updateHints();
+}
+
 function tryPass() {
   if (elPassInput.value === DEV_PASSWORD) {
     closePass();
-    elDevConsole.classList.remove('hide');
-    dev.active = true;
-    if (!elDevLog.dataset.init) {
-      elDevLog.dataset.init = '1';
-      devPrint('Доступ разрешён. Введите "help" или нажмите "?" для списка команд.', 'info');
-    }
-    elDevInput.focus();
-    updateHints();
+    saveAuth();
+    openConsole();
+    devPrint('✓ Доступ сохранён на ' + COOKIE_DAYS + ' дней. Для сброса введите "logout".', 'ok');
   } else {
     SFX.error();
     elPassInput.value = '';
@@ -1521,6 +1589,13 @@ function devProcessCommand(raw) {
       break;
     }
 
+    case 'logout':
+      clearAuth();
+      dev.active = false;
+      elDevConsole.classList.add('hide');
+      devPrint('Cookie/localStorage очищены. Следующий вход потребует пароль.', 'ok');
+      break;
+
     case 'reset':
       dev.immortal = false;
       dev.noclip = false;
@@ -1739,7 +1814,6 @@ function updateAutoplay(dt) {
   if (autoplayCooldown > 0) return;
   autoplayCooldown = 0.08;
 
-  // Ищем ближайшее препятствие в полосе игрока
   let danger = null;
   let dangerZ = -999;
   for (let t = 0; t < 3; t++) {
@@ -1756,16 +1830,13 @@ function updateAutoplay(dt) {
   if (danger && danger.z > -12) {
     const t = danger.type;
     if (t === 2) {
-      // Высокое — уклоняемся в сторону
       const leftOK = player.lane > 0 && !laneBlocked(player.lane - 1, danger.z);
       const rightOK = player.lane < 2 && !laneBlocked(player.lane + 1, danger.z);
       if (leftOK) tryLane(-1);
       else if (rightOK) tryLane(1);
     } else if (t === 1) {
-      // Низкое — прыжок
       if (player.onGround) tryJump();
     } else if (t === 0) {
-      // Потолочное — перекат
       if (player.onGround) tryRoll();
     }
   }
@@ -1784,7 +1855,6 @@ function laneBlocked(lane, z) {
 
 /* ═══════ ГЛАВНЫЙ UPDATE ═══════ */
 function update(dt) {
-  // Dev-флаги
   if (dev.infiniteBuffs.magnet) magnetTimer = 999;
   if (dev.infiniteBuffs.x2) x2Timer = 999;
   if (dev.infiniteBuffs.board) { boardActive = true; shieldBuffTime = 0; }
@@ -1830,7 +1900,6 @@ function update(dt) {
   const pBottom = player.y;
   const pCenterY = player.y + player.h * 0.5;
 
-  // Препятствия
   for (let t = 0; t < 3; t++) {
     const def  = OB_DEF[t];
     const pool = obPools[t];
@@ -1852,7 +1921,6 @@ function update(dt) {
     }
   }
 
-  // Монеты
   const magnetOn = magnetTimer > 0;
   for (let i = 0; i < COIN_MAX; i++) {
     const c = coinsArr[i];
@@ -1889,7 +1957,6 @@ function update(dt) {
     }
   }
 
-  // Бонусы
   for (let i = 0; i < PU_MAX; i++) {
     const u = puArr[i];
     if (!u.active) continue;
@@ -1908,7 +1975,6 @@ function update(dt) {
     }
   }
 
-  // Спавн
   spawnAccum += move;
   if (spawnAccum >= nextGap) {
     spawnAccum = 0;
@@ -1916,12 +1982,10 @@ function update(dt) {
     nextGap = len + 2 + speed * 0.03;
   }
 
-  // Визуал игрока
   const sx = 1 + (1 - player.h / STAND_H) * 0.45;
   playerGroup.position.set(player.x, player.y + player.h * 0.5, 0);
   playerGroup.scale.set(sx, player.h, sx);
 
-  // След
   if (dev.trail) {
     for (let i = TRAIL_LEN - 1; i > 0; i--) {
       trailPos[i].x = trailPos[i-1].x;
@@ -1935,7 +1999,6 @@ function update(dt) {
     trailPos[0].sy = player.h;
   }
 
-  // Щит
   shieldMesh.visible = boardActive && !dev.disableShield;
   if (shieldMesh.visible) {
     const t = performance.now() * 0.001;
@@ -1954,7 +2017,6 @@ function update(dt) {
 const _m4 = new THREE.Matrix4();
 
 function renderInstances() {
-  // Пикапы
   let n = 0;
   for (let i = 0; i < COIN_MAX; i++) {
     const c = coinsArr[i];
@@ -1983,7 +2045,6 @@ function renderInstances() {
     instShapeIdAttr.needsUpdate = true;
   }
 
-  // Препятствия
   let k = 0;
   for (let t = 0; t < 3; t++) {
     const def  = OB_DEF[t];
@@ -2004,7 +2065,6 @@ function renderInstances() {
     obMesh.instanceColor.needsUpdate = true;
   }
 
-  // След
   if (dev.trail && trailMesh.visible) {
     for (let i = 0; i < TRAIL_LEN; i++) {
       const p = trailPos[i];
@@ -2072,6 +2132,11 @@ addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
   renderer.setSize(innerWidth, innerHeight);
 });
+
+/* ═══════ AUTO-RESTORE DEV ACCESS ═══════ */
+if (isDevAuthorized()) {
+  dev.active = true;
+}
 
 requestAnimationFrame(loop);
 </script>
