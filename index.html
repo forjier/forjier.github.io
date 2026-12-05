@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<title>NEON RUNNER v1.12.0</title>
+<title>NEON RUNNER v1.12.1</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#05010f;
@@ -11,11 +11,15 @@
     -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;
     touch-action:none}
   #c{display:block;width:100%;height:100%;touch-action:none}
+  
+  /* FIX 3: HUD теперь выше затемнения паузы */
   #ui{position:fixed;inset:0;pointer-events:none;padding:14px;
       display:flex;flex-direction:column;justify-content:space-between;
       text-shadow:0 0 10px currentColor,0 0 30px currentColor;
       padding-top:max(14px, env(safe-area-inset-top));
-      padding-bottom:max(14px, env(safe-area-inset-bottom))}
+      padding-bottom:max(14px, env(safe-area-inset-bottom));
+      z-index: 11;}
+      
   #top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   #scoreBox{color:#00e5ff;font-size:clamp(22px,5vw,40px);font-weight:700;letter-spacing:2px;line-height:1}
   #scoreBox small{display:block;font-size:9px;letter-spacing:3px;opacity:.55;margin-top:4px}
@@ -41,16 +45,16 @@
   #bMagnet{color:#ff2fb0}
   #bX2{color:#ffd21e}
   #flash{position:fixed;inset:0;pointer-events:none;background:#00ffc8;opacity:0;
-    mix-blend-mode:screen;transition:opacity .35s}
+    mix-blend-mode:screen;transition:opacity .35s; z-index: 30;}
   #fpsDisplay{position:fixed;bottom:max(14px, env(safe-area-inset-bottom));left:50%;
     transform:translateX(-50%);color:#00ffc8;font-size:10px;letter-spacing:2px;
     opacity:.65;pointer-events:none;display:none;
     text-shadow:0 0 8px currentColor;padding:4px 10px;border-radius:4px;
-    background:rgba(0,0,0,.4)}
+    background:rgba(0,0,0,.4); z-index: 11;}
   #btnPause{position:fixed;top:max(14px, env(safe-area-inset-top));left:50%;transform:translateX(-50%);
     width:44px;height:44px;border-radius:50%;
     background:rgba(0,229,255,.08);border:1px solid #00e5ff;color:#00e5ff;
-    font-size:18px;font-family:inherit;cursor:pointer;z-index:8;
+    font-size:18px;font-family:inherit;cursor:pointer;z-index:12;
     display:none;align-items:center;justify-content:center;
     box-shadow:0 0 12px rgba(0,229,255,.4),inset 0 0 10px rgba(0,229,255,.1);
     transition:all .15s;-webkit-tap-highlight-color:transparent}
@@ -81,8 +85,10 @@
   #settings, #records { z-index: 15; }
   #devPass, #devConsole { z-index: 20; }
   #cheatWarn { z-index: 25; }
+  
+  /* FIX 2: внутренние отступы карточки */
   .menu-card{background:rgba(15,5,30,0.6);border:1px solid rgba(0,229,255,0.25);
-    border-radius:24px;padding:26px 20px;
+    border-radius:24px;padding:26px 20px 40px;
     box-shadow:0 10px 40px rgba(0,0,0,0.5), inset 0 0 20px rgba(0,229,255,0.05);
     display:flex;flex-direction:column;align-items:center;gap:16px;
     max-width:420px;width:100%;position:relative;
@@ -122,24 +128,33 @@
     border-radius:50%;background:#00e5ff;box-shadow:0 0 14px #00e5ff;
     border:3px solid #fff;cursor:pointer}
   .vol-val{color:#ffd21e;font-weight:700;font-size:14px;letter-spacing:1px}
-  .ver{position:absolute;bottom:-22px;left:0;right:0;text-align:center;
+  
+  /* FIX 2: версия теперь внутри карточки */
+  .ver{position:absolute;bottom:12px;left:0;right:0;text-align:center;
     font-size:10px;letter-spacing:3px;color:#7a5cff;opacity:.5;pointer-events:none}
+    
   #menuDevHint{display:none;font-size:9px;color:#7a5cff;opacity:.55;
     letter-spacing:2px;margin-top:2px;text-shadow:none}
   #menuDevHint b{color:#00ffc8;text-shadow:0 0 6px #00ffc8}
+  
+  /* FIX 1: шестерёнка перенесена в правый верхний угол экрана */
   #devTrigger,#devTriggerMenu{
-    position:absolute;bottom:8px;right:8px;
+    position:fixed;
+    top:max(14px, env(safe-area-inset-top));
+    right:max(14px, env(safe-area-inset-right));
+    bottom:auto;
     width:32px;height:32px;border-radius:50%;
     background:rgba(0,255,200,.08);border:1px solid rgba(0,255,200,.55);
     color:#00ffc8;font-size:14px;font-family:inherit;
     cursor:pointer;display:flex;align-items:center;justify-content:center;
-    padding:0;line-height:1;opacity:.65;
+    padding:0;line-height:1;opacity:.65;z-index:12;
     transition:opacity .15s,box-shadow .15s,background .15s,transform .15s;
     -webkit-tap-highlight-color:transparent;pointer-events:auto}
   #devTrigger:hover,#devTriggerMenu:hover{
     opacity:1;background:rgba(0,255,200,.2);
     box-shadow:0 0 12px rgba(0,255,200,.6)}
   #devTrigger:active,#devTriggerMenu:active{transform:scale(.9)}
+
   .pass-wrap{position:relative;width:100%;pointer-events:auto}
   .pass-wrap #passInput{background:rgba(0,0,0,.6);border:1px solid #7a5cff;border-radius:6px;
     color:#00ffc8;padding:12px 46px 12px 14px;font-family:inherit;font-size:16px;outline:none;
@@ -223,7 +238,7 @@
   #goRecordsList{display:flex;flex-direction:column;gap:4px;width:100%;max-height:160px;overflow-y:auto;margin-top:8px}
   @media (max-height: 500px) {
     .overlay{padding:10px;padding-bottom:max(10px, env(safe-area-inset-bottom))}
-    .menu-card{padding:14px 14px 18px;gap:8px;border-radius:16px;max-width:520px}
+    .menu-card{padding:14px 14px 30px;gap:8px;border-radius:16px;max-width:520px}
     h1{font-size:clamp(18px,5vw,26px);letter-spacing:3px}
     .sub{font-size:10px;letter-spacing:3px}
     .controls-section{gap:6px;margin:2px 0}
@@ -235,8 +250,8 @@
     .vol-control{gap:6px}
     .vol-control input[type=range]{height:5px}
     .big{font-size:clamp(28px,8vw,48px)}
-    .ver{display:none}
-    #devTrigger,#devTriggerMenu{width:28px;height:28px;font-size:12px}
+    .ver{bottom:8px}
+    #devTrigger,#devTriggerMenu{width:28px;height:28px;font-size:12px;top:10px;right:10px}
     .dev-window{padding:12px;gap:8px}
     #devLog{height:140px}
     #devHints{max-height:110px}
@@ -425,7 +440,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.12.0';
+const VERSION = '1.12.1';
 document.querySelectorAll('[data-ver]').forEach(el => el.textContent = 'v' + VERSION);
 
 /* ═══════ КОНСТАНТЫ ═══════ */
@@ -462,7 +477,6 @@ const dev = {
   lang: 'ru',
   coinDensity: 1,
   cheatDontShow: false,
-  // NEW: настраиваемый КД щита
   shieldCooldownEnabled: true,
   shieldCooldownTime: BOARD_CD_TIME,
   coinColor: new THREE.Color(0xffd21e),
@@ -1005,7 +1019,6 @@ function tryRoll() {
 function tryBoard() {
   if (dev.disableShield) return;
   if (gameState !== 'play' || boardActive) return;
-  // КД применяется только если включён
   if (dev.shieldCooldownEnabled && boardCooldown > 0 && !dev.infiniteBuffs.board) { SFX.error(); return; }
   if (coins >= BOARD_COST || dev.infiniteCoins || dev.infiniteBuffs.board) {
     if (!dev.infiniteCoins && !dev.infiniteBuffs.board) coins -= BOARD_COST;
@@ -1028,7 +1041,6 @@ addEventListener('keydown', e => {
       if (gameState === 'play') pauseGame();
       else if (gameState === 'paused') resumeGame();
       break;
-    // NEW: / — быстрый доступ к консоли для авторизованных
     case 'Slash':
       if (dev.active || isDevAuthorized()) {
         e.preventDefault();
@@ -1265,7 +1277,6 @@ const HARMFUL_CMDS = new Set([
   'autoplay','magnetradius','jump','coindensity','shieldcd'
 ]);
 
-// NEW: shieldcd является читом только если ослабляет игру
 function isCommandHarmful(cmd, args) {
   if (!HARMFUL_CMDS.has(cmd)) return false;
   if (cmd === 'shieldcd') {
@@ -1445,7 +1456,6 @@ elDevClose.addEventListener('click', () => {
   autoResumeOnClose = false;
 });
 
-/* Cheat warning */
 function showCheatWarn() {
   elDevInput.blur();
   elCheatDontShowChk.checked = false;
@@ -1475,7 +1485,6 @@ function cheatCancel() {
 elCheatOk.addEventListener('click', cheatConfirm);
 elCheatCancel.addEventListener('click', cheatCancel);
 
-/* ═══════ ПАРСЕР ═══════ */
 function devParseArgs(s) { return s.trim().split(/\s+/).filter(Boolean); }
 function parseHexColor(str) {
   if (!str) return null;
@@ -1934,7 +1943,6 @@ document.getElementById('btnRestart').addEventListener('click', startGame);
 
 /* ═══════ КОЛЛИЗИЯ (god ≠ noclip) ═══════ */
 function onHit() {
-  // god (immortal): препятствие удаляется, игрок не умирает
   if (dev.immortal) {
     for (let t = 0; t < 3; t++) {
       const p = obPools[t];
@@ -2051,9 +2059,7 @@ function update(dt) {
       if (!o.active) continue;
       o.z += move;
       if (o.z > DESPAWN_Z) { o.active = false; continue; }
-      // noclip: полное игнорирование коллизии (препятствие пролетает)
       if (dev.noclip) continue;
-      // god (immortal): коллизия проверяется, но onHit() не убивает
       if (o.z < -1.0 || o.z > 1.0) continue;
       if (Math.abs(o.x - player.x) > 1.15) continue;
       let hit = false;
@@ -2313,4 +2319,4 @@ updateMenuHint();
 requestAnimationFrame(loop);
 </script>
 </body>
- </html>
+</html>
