@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<title>NEON RUNNER v1.5.0</title>
+<title>NEON RUNNER v1.6.1</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#05010f;
@@ -54,6 +54,7 @@
   .overlay.hide{opacity:0; pointer-events:none; visibility:hidden;
     transition:opacity .3s, visibility 0s .3s;}
   .overlay.hide *{pointer-events:none !important;}
+  #devPass, #devConsole { z-index: 20; }
   .menu-card{background:rgba(15, 5, 30, 0.6);border:1px solid rgba(0, 229, 255, 0.25);
     border-radius:24px;padding:26px 20px;
     box-shadow:0 10px 40px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 229, 255, 0.05);
@@ -95,6 +96,67 @@
     min-width:56px;text-align:center}
   .ver{position:absolute;bottom:16px;left:0;right:0;text-align:center;
     font-size:10px;letter-spacing:3px;color:#7a5cff;opacity:.5;pointer-events:none}
+
+  /* Dev trigger */
+  #devTrigger{position:absolute;bottom:6px;right:8px;background:none;border:none;
+    font-family:inherit;font-size:14px;color:#7a5cff;opacity:.35;cursor:pointer;
+    padding:6px 10px;border-radius:6px;pointer-events:auto;transition:opacity .2s,color .2s;
+    -webkit-tap-highlight-color:transparent}
+  #devTrigger:hover{opacity:.9;color:#00ffc8}
+
+  /* Password input */
+  #passInput{background:rgba(0,0,0,.6);border:1px solid #7a5cff;border-radius:6px;
+    color:#00ffc8;padding:12px 14px;font-family:inherit;font-size:16px;outline:none;
+    pointer-events:auto;width:100%;text-align:center;letter-spacing:6px;
+    transition:border-color .2s,box-shadow .2s}
+  #passInput:focus{border-color:#00ffc8;box-shadow:0 0 12px rgba(0,255,200,.3)}
+
+  /* Console */
+  .dev-window{background:rgba(5,1,15,.97);border:1px solid #00ffc8;border-radius:12px;
+    box-shadow:0 0 32px rgba(0,255,200,.35),inset 0 0 16px rgba(0,255,200,.05);
+    padding:16px;width:100%;max-width:540px;display:flex;flex-direction:column;gap:10px;
+    pointer-events:auto}
+  .dev-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .dev-header h2{color:#00ffc8;font-size:13px;letter-spacing:4px;font-weight:700;
+    text-shadow:0 0 10px #00ffc8}
+  #devHelp{width:24px;height:24px;border-radius:50%;background:rgba(0,255,200,.1);
+    border:1px solid #00ffc8;color:#00ffc8;font-family:inherit;font-weight:700;
+    font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all .15s;pointer-events:auto;-webkit-tap-highlight-color:transparent;
+    line-height:1;padding:0}
+  #devHelp:hover{background:rgba(0,255,200,.25);box-shadow:0 0 12px rgba(0,255,200,.5)}
+  #devHelp:active{transform:scale(.9)}
+  #devLog{height:240px;overflow-y:auto;background:rgba(0,0,0,.55);padding:10px;
+    border-radius:6px;font-size:11px;line-height:1.55;color:#b9a8ff;
+    white-space:pre-wrap;word-break:break-word;text-align:left;
+    font-family:inherit;border:1px solid rgba(0,255,200,.15)}
+  #devLog .ok{color:#00ffc8}
+  #devLog .err{color:#ff2255}
+  #devLog .cmd{color:#ffd21e;font-weight:700;margin-top:4px}
+  #devLog .info{color:#7a5cff}
+  #devLog .arg{color:#ff2fb0}
+  #devLog::-webkit-scrollbar{width:6px}
+  #devLog::-webkit-scrollbar-track{background:rgba(255,255,255,.03)}
+  #devLog::-webkit-scrollbar-thumb{background:#00ffc8;border-radius:3px}
+  #devInput{background:rgba(0,0,0,.6);border:1px solid #7a5cff;border-radius:6px;
+    color:#00ffc8;padding:10px 12px;font-family:inherit;font-size:13px;
+    outline:none;pointer-events:auto;transition:border-color .2s,box-shadow .2s}
+  #devInput:focus{border-color:#00ffc8;box-shadow:0 0 12px rgba(0,255,200,.3)}
+  #devHints{display:flex;flex-direction:column;gap:3px;max-height:150px;overflow-y:auto;
+    background:rgba(0,0,0,.4);border:1px solid rgba(0,255,200,.12);border-radius:6px;
+    padding:5px;font-size:11px;line-height:1.5;pointer-events:auto}
+  #devHints:empty{display:none}
+  #devHints::-webkit-scrollbar{width:5px}
+  #devHints::-webkit-scrollbar-thumb{background:rgba(0,255,200,.4);border-radius:3px}
+  .dev-hint{display:flex;justify-content:space-between;align-items:baseline;gap:10px;
+    padding:5px 8px;border-radius:4px;cursor:pointer;transition:background .12s;
+    text-align:left;-webkit-tap-highlight-color:transparent}
+  .dev-hint:hover{background:rgba(0,255,200,.12)}
+  .dev-hint b{color:#ffd21e;font-weight:700;white-space:nowrap}
+  .dev-hint b i{color:#ff2fb0;font-style:normal;font-weight:700;opacity:.95}
+  .dev-hint span{color:#7a5cff;font-size:10px;opacity:.85;text-align:right;flex:1 1 auto}
+  .dev-hint.none{justify-content:center;color:#7a5cff;opacity:.6;cursor:default;font-style:italic}
+  .dev-hint.none:hover{background:transparent}
 </style>
 </head>
 <body>
@@ -143,6 +205,7 @@
     <div class="btn-group">
       <button class="main" id="btnStart">ИГРАТЬ</button>
     </div>
+    <button id="devTrigger" title="System">⚙</button>
     <div class="ver" data-ver></div>
   </div>
 </div>
@@ -174,6 +237,35 @@
   </div>
 </div>
 
+<!-- DEV PASSWORD -->
+<div class="overlay hide" id="devPass">
+  <div class="menu-card" style="max-width:340px">
+    <h1 style="font-size:22px">SYSTEM</h1>
+    <div class="sub">ВВЕДИТЕ КОД ДОСТУПА</div>
+    <input type="password" id="passInput" placeholder="••••••••••••" autocomplete="off"/>
+    <div class="btn-group">
+      <button class="main" id="passSubmit">ВОЙТИ</button>
+      <button class="main secondary" id="passCancel">ОТМЕНА</button>
+    </div>
+  </div>
+</div>
+
+<!-- DEV CONSOLE -->
+<div class="overlay hide" id="devConsole">
+  <div class="dev-window">
+    <div class="dev-header">
+      <h2>⚡ DEV CONSOLE</h2>
+      <button id="devHelp" title="Справка по командам">?</button>
+    </div>
+    <div id="devLog"></div>
+    <input type="text" id="devInput" placeholder="введите команду (help)" autocomplete="off" spellcheck="false"/>
+    <div id="devHints"></div>
+    <div class="btn-group">
+      <button class="main secondary" id="devClose">ЗАКРЫТЬ</button>
+    </div>
+  </div>
+</div>
+
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
 </script>
@@ -181,7 +273,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.5.0';
+const VERSION = '1.6.1';
 document.querySelectorAll('[data-ver]').forEach(el => el.textContent = 'v' + VERSION);
 
 /* ═══════════════════════════════════════════════════════════════
@@ -325,7 +417,7 @@ camera.position.set(0, 4.3, 9.5);
 camera.lookAt(0, 1.3, -11);
 
 /* ═══════════════════════════════════════════════════════════════
-   ЗЕМЛЯ (1 draw call)
+   ЗЕМЛЯ
    ═══════════════════════════════════════════════════════════════ */
 const groundMat = new THREE.ShaderMaterial({
   uniforms: {
@@ -375,7 +467,7 @@ ground.position.set(0, 0, -170);
 scene.add(ground);
 
 /* ═══════════════════════════════════════════════════════════════
-   ИГРОК (1 draw call — рёбра процедурные в шейдере)
+   ИГРОК
    ═══════════════════════════════════════════════════════════════ */
 const playerGroup = new THREE.Group();
 const playerMat = new THREE.ShaderMaterial({
@@ -402,7 +494,7 @@ playerGroup.add(playerMesh);
 scene.add(playerGroup);
 
 /* ═══════════════════════════════════════════════════════════════
-   ЩИТ (1 draw call — шейдерная гекс-сфера)
+   ЩИТ
    ═══════════════════════════════════════════════════════════════ */
 const SHIELD_R = 1.25;
 const shieldMat = new THREE.ShaderMaterial({
@@ -472,7 +564,7 @@ shieldMesh.frustumCulled = false;
 scene.add(shieldMesh);
 
 /* ═══════════════════════════════════════════════════════════════
-   ПИКАПЫ (1 draw call — монеты + бонусы merged)
+   ПИКАПЫ
    ═══════════════════════════════════════════════════════════════ */
 const _white = new THREE.Color(0xffffff);
 const COIN_COLOR = new THREE.Color(0xffd21e);
@@ -556,7 +648,7 @@ for (let i = 0; i < PU_MAX; i++)
   puArr[i] = { active: false, x: 0, y: 0, z: 0, rot: 0, kind: 0, color: new THREE.Color() };
 
 /* ═══════════════════════════════════════════════════════════════
-   ПРЕПЯТСТВИЯ (1 draw call — 3 типа в одном InstancedMesh)
+   ПРЕПЯТСТВИЯ
    ═══════════════════════════════════════════════════════════════ */
 const OB_DEF = [
   { w: 1.9, h: 1.5,  d: 0.6, cy: 1.90,  yMin: 1.15, yMax: 99 },
@@ -603,6 +695,15 @@ let score = 0, coins = 0, distance = 0, speed = BASE_SPEED;
 let magnetTimer = 0, x2Timer = 0, boardActive = false, boardCooldown = 0;
 let spawnAccum = 0, nextGap = 0;
 let coinSoundCooldown = 0;
+let shieldBuffTime = 0;
+
+const dev = {
+  active: false,
+  immortal: false,
+  infiniteCoins: false,
+  infiniteBuffs: { magnet: false, x2: false, board: false },
+  speedMultiplier: 1
+};
 
 /* ═══════════════════════════════════════════════════════════════
    ПУЛЫ / СПАВН
@@ -734,15 +835,22 @@ function tryRoll() {
 function tryBoard() {
   if (gameState !== 'play' || boardActive) return;
   if (boardCooldown > 0) { SFX.error(); return; }
-  if (coins >= BOARD_COST) {
-    coins -= BOARD_COST;
+  if (coins >= BOARD_COST || dev.infiniteCoins || dev.infiniteBuffs.board) {
+    if (!dev.infiniteCoins && !dev.infiniteBuffs.board) coins -= BOARD_COST;
     boardActive = true;
     boardCooldown = BOARD_CD_TIME;
     SFX.board();
   }
 }
 
+function isTextInput(target) {
+  if (!target) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || target.isContentEditable;
+}
+
 addEventListener('keydown', e => {
+  if (isTextInput(e.target)) return;
   switch (e.code) {
     case 'ArrowLeft':  case 'KeyA': tryLane(-1); e.preventDefault(); break;
     case 'ArrowRight': case 'KeyD': tryLane(1);  e.preventDefault(); break;
@@ -769,14 +877,14 @@ document.addEventListener('touchmove', e => {
 
 window.addEventListener('touchstart', e => {
   if (gameState !== 'play') return;
-  if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+  if (isTextInput(e.target) || e.target.closest('button')) return;
   const t = e.changedTouches[0];
   tsX = t.clientX; tsY = t.clientY;
 }, { passive: true });
 
 window.addEventListener('touchend', e => {
   if (gameState !== 'play') return;
-  if (e.target.tagName === 'BUTTON' || e.target.closest('button')) return;
+  if (isTextInput(e.target) || e.target.closest('button')) return;
   e.preventDefault();
   const t = e.changedTouches[0];
   const dx = t.clientX - tsX, dy = t.clientY - tsY;
@@ -803,7 +911,7 @@ window.addEventListener('touchend', e => {
 }, { passive: false });
 
 /* ═══════════════════════════════════════════════════════════════
-   HUD И UI
+   HUD
    ═══════════════════════════════════════════════════════════════ */
 const elScore   = document.getElementById('score');
 const elCoins   = document.getElementById('coins');
@@ -834,22 +942,17 @@ elVol.addEventListener('input', e => {
   try { localStorage.setItem('neon-runner-vol', volume); } catch {}
 });
 
-let hudTimer = 0;
-function updateHUD(dt) {
-  hudTimer += dt;
-  if (hudTimer < 0.07) return;
-  hudTimer = 0;
-
+function refreshHUD() {
   elScore.textContent = Math.floor(score);
-  elCoins.textContent = coins;
+  elCoins.textContent = dev.infiniteCoins ? '∞' : coins;
 
   if (boardActive) {
     elBoard.textContent = "🛡 ЩИТ АКТИВЕН";
     elBoard.className = 'active';
-  } else if (boardCooldown > 0) {
+  } else if (boardCooldown > 0 && !dev.infiniteBuffs.board) {
     elBoard.textContent = `[B] КД: ${Math.ceil(boardCooldown)}с`;
     elBoard.className = 'cd';
-  } else if (coins >= BOARD_COST) {
+  } else if (coins >= BOARD_COST || dev.infiniteCoins || dev.infiniteBuffs.board) {
     elBoard.textContent = "[B] ЩИТ ГОТОВ";
     elBoard.className = 'on';
   } else {
@@ -858,14 +961,405 @@ function updateHUD(dt) {
 
   if (magnetTimer > 0) {
     elMagnet.classList.add('on');
-    elTMagnet.textContent = magnetTimer.toFixed(1) + 'с';
+    elTMagnet.textContent = dev.infiniteBuffs.magnet ? '∞' : magnetTimer.toFixed(1) + 'с';
   } else elMagnet.classList.remove('on');
 
   if (x2Timer > 0) {
     elX2.classList.add('on');
-    elTX2.textContent = x2Timer.toFixed(1) + 'с';
+    elTX2.textContent = dev.infiniteBuffs.x2 ? '∞' : x2Timer.toFixed(1) + 'с';
   } else elX2.classList.remove('on');
 }
+
+let hudTimer = 0;
+function updateHUD(dt) {
+  hudTimer += dt;
+  if (hudTimer < 0.07) return;
+  hudTimer = 0;
+  refreshHUD();
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   DEV CONSOLE
+   ═══════════════════════════════════════════════════════════════ */
+const DEV_PASSWORD = 'Mms251067!?.';
+
+const elDevTrigger = document.getElementById('devTrigger');
+const elDevPass    = document.getElementById('devPass');
+const elPassInput  = document.getElementById('passInput');
+const elPassSubmit = document.getElementById('passSubmit');
+const elPassCancel = document.getElementById('passCancel');
+const elDevConsole = document.getElementById('devConsole');
+const elDevInput   = document.getElementById('devInput');
+const elDevLog     = document.getElementById('devLog');
+const elDevClose   = document.getElementById('devClose');
+const elDevHelp    = document.getElementById('devHelp');
+const elDevHints   = document.getElementById('devHints');
+
+const devHistory = [];
+let devHistIdx = 0;
+
+/* Список команд с описаниями (для подсказок и справки) */
+const DEV_COMMANDS = [
+  { cmd: 'help',                desc: 'список команд' },
+  { cmd: 'god',                 desc: 'бессмертие (вкл/выкл)' },
+  { cmd: 'inf coins',           desc: 'бесконечные монеты' },
+  { cmd: 'inf magnet',          desc: 'бесконечный магнит' },
+  { cmd: 'inf x2',              desc: 'бесконечные ×2 очки' },
+  { cmd: 'inf shield',          desc: 'бесконечный щит' },
+  { cmd: 'buff magnet <сек>',   desc: 'магнит на N секунд' },
+  { cmd: 'buff x2 <сек>',       desc: '×2 очки на N секунд' },
+  { cmd: 'buff shield <сек>',   desc: 'щит на N секунд' },
+  { cmd: 'speed <множитель>',   desc: 'множитель скорости (1 = норма)' },
+  { cmd: 'coins <N>',           desc: 'установить монеты' },
+  { cmd: 'score <N>',           desc: 'установить очки' },
+  { cmd: 'reset',               desc: 'сбросить все dev-флаги' },
+  { cmd: 'clear',               desc: 'очистить лог' }
+];
+
+function devPrint(text, cls = '') {
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  line.textContent = text;
+  elDevLog.appendChild(line);
+  elDevLog.scrollTop = elDevLog.scrollHeight;
+}
+
+function devPrintRich(parts, cls = '') {
+  const line = document.createElement('div');
+  if (cls) line.className = cls;
+  for (const [t, c] of parts) {
+    if (c) {
+      const s = document.createElement('span');
+      s.className = c;
+      s.textContent = t;
+      line.appendChild(s);
+    } else {
+      line.appendChild(document.createTextNode(t));
+    }
+  }
+  elDevLog.appendChild(line);
+  elDevLog.scrollTop = elDevLog.scrollHeight;
+}
+
+/* ─── Подсказки под полем ввода ─── */
+function updateHints() {
+  const q = elDevInput.value.trim().toLowerCase();
+  elDevHints.innerHTML = '';
+
+  let list;
+  if (!q) list = DEV_COMMANDS;
+  else list = DEV_COMMANDS.filter(c => c.cmd.toLowerCase().startsWith(q));
+
+  if (list.length === 0) {
+    const none = document.createElement('div');
+    none.className = 'dev-hint none';
+    none.textContent = '— нет совпадений —';
+    elDevHints.appendChild(none);
+    return;
+  }
+
+  list.slice(0, 8).forEach(entry => {
+    const row = document.createElement('div');
+    row.className = 'dev-hint';
+
+    const cmdEl = document.createElement('b');
+    // Разбиваем команду на текст и <аргументы> для подсветки
+    const parts = entry.cmd.split(/(<[^>]+>)/g);
+    parts.forEach(p => {
+      if (p.startsWith('<') && p.endsWith('>')) {
+        const argEl = document.createElement('i');
+        argEl.textContent = p;
+        cmdEl.appendChild(argEl);
+      } else {
+        cmdEl.appendChild(document.createTextNode(p));
+      }
+    });
+
+    const descEl = document.createElement('span');
+    descEl.textContent = entry.desc;
+
+    row.appendChild(cmdEl);
+    row.appendChild(descEl);
+
+    row.addEventListener('click', () => {
+      elDevInput.value = entry.cmd;
+      elDevInput.focus();
+      // Выделяем <аргумент>, чтобы можно было сразу заменить
+      const start = entry.cmd.indexOf('<');
+      if (start >= 0) {
+        const end = entry.cmd.indexOf('>', start) + 1;
+        elDevInput.setSelectionRange(start, end);
+      } else {
+        elDevInput.setSelectionRange(entry.cmd.length, entry.cmd.length);
+      }
+      updateHints();
+    });
+
+    elDevHints.appendChild(row);
+  });
+}
+
+elDevInput.addEventListener('input', updateHints);
+elDevInput.addEventListener('focus', updateHints);
+
+/* ─── Кнопка "?" — полная справка в лог ─── */
+elDevHelp.addEventListener('click', () => {
+  SFX.click();
+  devPrint('─── СПРАВКА ПО КОМАНДАМ ───', 'info');
+  DEV_COMMANDS.forEach(entry => {
+    const parts = entry.cmd.split(/(<[^>]+>)/g);
+    const line = [];
+    parts.forEach(p => {
+      if (p.startsWith('<') && p.endsWith('>')) line.push([p, 'arg']);
+      else line.push([p, 'ok']);
+    });
+    line.push(['   —   ', 'info']);
+    line.push([entry.desc, 'info']);
+    devPrintRich(line);
+  });
+  devPrint('Подсказка: Tab — автодополнение, клик по строке ниже — вставить команду.', 'info');
+  elDevLog.scrollTop = elDevLog.scrollHeight;
+});
+
+/* ─── Пароль ─── */
+elDevTrigger.addEventListener('click', () => {
+  SFX.click();
+  elDevPass.classList.remove('hide');
+  elPassInput.value = '';
+  elPassInput.style.borderColor = '';
+  elPassInput.style.boxShadow = '';
+  setTimeout(() => elPassInput.focus(), 60);
+});
+
+function closePass() {
+  elDevPass.classList.add('hide');
+}
+
+elPassCancel.addEventListener('click', () => { SFX.click(); closePass(); });
+
+function tryPass() {
+  if (elPassInput.value === DEV_PASSWORD) {
+    closePass();
+    elDevConsole.classList.remove('hide');
+    dev.active = true;
+    if (!elDevLog.dataset.init) {
+      elDevLog.dataset.init = '1';
+      devPrint('Доступ разрешён. Введите "help" или нажмите "?" для списка команд.', 'info');
+    }
+    elDevInput.focus();
+    updateHints();
+  } else {
+    SFX.error();
+    elPassInput.value = '';
+    elPassInput.style.borderColor = '#ff2255';
+    elPassInput.style.boxShadow = '0 0 12px rgba(255,34,85,.5)';
+    setTimeout(() => {
+      elPassInput.style.borderColor = '';
+      elPassInput.style.boxShadow = '';
+    }, 650);
+  }
+}
+
+elPassSubmit.addEventListener('click', tryPass);
+elPassInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); tryPass(); }
+  else if (e.key === 'Escape') closePass();
+});
+
+elDevClose.addEventListener('click', () => {
+  SFX.click();
+  elDevConsole.classList.add('hide');
+});
+
+/* ─── Полный help как текст (для команды help) ─── */
+function printFullHelp() {
+  devPrint('─── СПРАВКА ПО КОМАНДАМ ───', 'info');
+  DEV_COMMANDS.forEach(entry => {
+    const parts = entry.cmd.split(/(<[^>]+>)/g);
+    const line = [];
+    parts.forEach(p => {
+      if (p.startsWith('<') && p.endsWith('>')) line.push([p, 'arg']);
+      else line.push([p, 'ok']);
+    });
+    line.push(['   —   ', 'info']);
+    line.push([entry.desc, 'info']);
+    devPrintRich(line);
+  });
+  devPrint('Подсказка: Tab — автодополнение, клик по строке ниже — вставить команду.', 'info');
+}
+
+/* ─── Парсер команд ─── */
+function devParseArgs(s) { return s.trim().split(/\s+/).filter(Boolean); }
+
+function devProcessCommand(raw) {
+  const tokens = devParseArgs(raw);
+  if (!tokens.length) return;
+  devPrint('> ' + raw, 'cmd');
+  const cmd = tokens[0].toLowerCase();
+  const args = tokens.slice(1);
+
+  switch (cmd) {
+    case 'help':
+      printFullHelp();
+      break;
+
+    case 'god':
+      dev.immortal = !dev.immortal;
+      devPrint('Бессмертие: ' + (dev.immortal ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+      break;
+
+    case 'inf': {
+      const sub = (args[0] || '').toLowerCase();
+      if (sub === 'coins' || sub === 'money') {
+        dev.infiniteCoins = !dev.infiniteCoins;
+        devPrint('Бесконечные монеты: ' + (dev.infiniteCoins ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+      } else if (sub === 'magnet') {
+        dev.infiniteBuffs.magnet = !dev.infiniteBuffs.magnet;
+        devPrint('Бесконечный магнит: ' + (dev.infiniteBuffs.magnet ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+      } else if (sub === 'x2') {
+        dev.infiniteBuffs.x2 = !dev.infiniteBuffs.x2;
+        devPrint('Бесконечный ×2: ' + (dev.infiniteBuffs.x2 ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+      } else if (sub === 'shield' || sub === 'board') {
+        dev.infiniteBuffs.board = !dev.infiniteBuffs.board;
+        devPrint('Бесконечный щит: ' + (dev.infiniteBuffs.board ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
+      } else {
+        devPrint('Ошибка: укажите coins / magnet / x2 / shield', 'err');
+      }
+      break;
+    }
+
+    case 'buff': {
+      const sub = (args[0] || '').toLowerCase();
+      const dur = parseFloat(args[1]);
+      if (!isFinite(dur) || dur <= 0) {
+        devPrint('Ошибка: укажите время > 0 (buff <name> <sec>)', 'err');
+        break;
+      }
+      if (sub === 'magnet') {
+        magnetTimer = Math.max(magnetTimer, dur);
+        devPrint('Магнит на ' + dur + ' с', 'ok');
+      } else if (sub === 'x2') {
+        x2Timer = Math.max(x2Timer, dur);
+        devPrint('×2 на ' + dur + ' с', 'ok');
+      } else if (sub === 'shield' || sub === 'board') {
+        boardActive = true;
+        shieldBuffTime = dur;
+        devPrint('Щит на ' + dur + ' с', 'ok');
+      } else {
+        devPrint('Ошибка: укажите magnet / x2 / shield', 'err');
+      }
+      break;
+    }
+
+    case 'speed': {
+      const v = parseFloat(args[0]);
+      if (!isFinite(v) || v <= 0) {
+        devPrint('Текущий множитель скорости: ×' + dev.speedMultiplier, 'info');
+        break;
+      }
+      dev.speedMultiplier = v;
+      devPrint('Скорость: ×' + v, 'ok');
+      break;
+    }
+
+    case 'coins': {
+      const v = parseInt(args[0], 10);
+      if (!isFinite(v) || v < 0) {
+        devPrint('Ошибка: укажите целое число ≥ 0', 'err');
+        break;
+      }
+      if (dev.infiniteCoins) {
+        dev.infiniteCoins = false;
+        devPrint('Бесконечные монеты отключены', 'info');
+      }
+      coins = v;
+      devPrint('Монеты: ' + v, 'ok');
+      break;
+    }
+
+    case 'score': {
+      const v = parseInt(args[0], 10);
+      if (!isFinite(v) || v < 0) {
+        devPrint('Ошибка: укажите целое число ≥ 0', 'err');
+        break;
+      }
+      score = v;
+      devPrint('Очки: ' + v, 'ok');
+      break;
+    }
+
+    case 'reset':
+      dev.immortal = false;
+      dev.infiniteCoins = false;
+      dev.infiniteBuffs.magnet = false;
+      dev.infiniteBuffs.x2 = false;
+      dev.infiniteBuffs.board = false;
+      dev.speedMultiplier = 1;
+      shieldBuffTime = 0;
+      devPrint('Все dev-флаги сброшены', 'ok');
+      break;
+
+    case 'clear':
+      elDevLog.innerHTML = '';
+      devPrint('Лог очищен. "help" или "?" для списка команд.', 'info');
+      break;
+
+    default:
+      devPrint('Неизвестная команда: ' + cmd + ' (help для списка)', 'err');
+  }
+  refreshHUD();
+  updateHints();
+}
+
+/* ─── Keydown в поле ввода ─── */
+elDevInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const raw = elDevInput.value;
+    elDevInput.value = '';
+    if (raw.trim()) {
+      devProcessCommand(raw);
+      devHistory.push(raw);
+      devHistIdx = devHistory.length;
+    }
+    updateHints();
+  } else if (e.key === 'Tab') {
+    e.preventDefault();
+    const q = elDevInput.value.trim().toLowerCase();
+    if (!q) return;
+    const match = DEV_COMMANDS.find(c => c.cmd.toLowerCase().startsWith(q));
+    if (match) {
+      elDevInput.value = match.cmd;
+      const start = match.cmd.indexOf('<');
+      if (start >= 0) {
+        const end = match.cmd.indexOf('>', start) + 1;
+        elDevInput.setSelectionRange(start, end);
+      } else {
+        elDevInput.setSelectionRange(match.cmd.length, match.cmd.length);
+      }
+      updateHints();
+    }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (devHistIdx > 0) {
+      devHistIdx--;
+      elDevInput.value = devHistory[devHistIdx] || '';
+      updateHints();
+    }
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    if (devHistIdx < devHistory.length - 1) {
+      devHistIdx++;
+      elDevInput.value = devHistory[devHistIdx] || '';
+    } else {
+      devHistIdx = devHistory.length;
+      elDevInput.value = '';
+    }
+    updateHints();
+  } else if (e.key === 'Escape') {
+    elDevConsole.classList.add('hide');
+  }
+});
 
 /* ═══════════════════════════════════════════════════════════════
    ПАУЗА
@@ -922,6 +1416,7 @@ function resetGame() {
   score = 0; coins = 0; distance = 0; speed = BASE_SPEED;
   magnetTimer = 0; x2Timer = 0;
   boardActive = false; boardCooldown = 0;
+  shieldBuffTime = 0;
   spawnAccum = 0; nextGap = 0; coinSoundCooldown = 0;
   lastTapTime = 0;
 
@@ -929,6 +1424,7 @@ function resetGame() {
 
   elOver.classList.add('hide');
   shieldMesh.visible = false;
+  refreshHUD();
 }
 
 function startGame() {
@@ -963,8 +1459,17 @@ document.getElementById('btnRestart').addEventListener('click', startGame);
    ЛОГИКА
    ═══════════════════════════════════════════════════════════════ */
 function onHit() {
+  if (dev.immortal) {
+    for (let t = 0; t < 3; t++) {
+      const p = obPools[t];
+      for (let i = 0; i < OB_PER_TYPE; i++)
+        if (p[i].active && Math.abs(p[i].z) < 2.2) p[i].active = false;
+    }
+    return;
+  }
   if (boardActive) {
     boardActive = false;
+    shieldBuffTime = 0;
     shieldMesh.visible = false;
     elFlash.style.transition = 'none';
     elFlash.style.opacity = '0.55';
@@ -984,7 +1489,20 @@ function onHit() {
 }
 
 function update(dt) {
-  speed = Math.min(BASE_SPEED + distance * 0.004, MAX_SPEED);
+  if (dev.infiniteBuffs.magnet) magnetTimer = 999;
+  if (dev.infiniteBuffs.x2) x2Timer = 999;
+  if (dev.infiniteBuffs.board) { boardActive = true; shieldBuffTime = 0; }
+  if (dev.infiniteCoins) coins = 999999;
+
+  if (shieldBuffTime > 0) {
+    shieldBuffTime -= dt;
+    if (shieldBuffTime <= 0) {
+      shieldBuffTime = 0;
+      if (!dev.infiniteBuffs.board) boardActive = false;
+    }
+  }
+
+  speed = Math.min(BASE_SPEED + distance * 0.004, MAX_SPEED) * dev.speedMultiplier;
   const move = speed * dt;
   distance += move;
   groundMat.uniforms.uScroll.value += move;
@@ -1118,7 +1636,6 @@ function update(dt) {
 const _m4 = new THREE.Matrix4();
 
 function renderInstances() {
-  // ── Пикапы (монеты + бонусы) — один InstancedMesh ──
   let n = 0;
   for (let i = 0; i < COIN_MAX; i++) {
     const c = coinsArr[i];
@@ -1147,7 +1664,6 @@ function renderInstances() {
     instShapeIdAttr.needsUpdate = true;
   }
 
-  // ── Препятствия (3 типа) — один InstancedMesh ──
   let k = 0;
   for (let t = 0; t < 3; t++) {
     const def  = OB_DEF[t];
