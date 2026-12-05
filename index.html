@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
-<title>NEON RUNNER v1.8.1</title>
+<title>NEON RUNNER v1.9.0</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   html,body{width:100%;height:100%;overflow:hidden;background:#05010f;
@@ -51,6 +51,20 @@
     transition:all .15s;-webkit-tap-highlight-color:transparent}
   #btnPause:hover{background:rgba(0,229,255,.2);box-shadow:0 0 24px rgba(0,229,255,.8)}
   #btnPause:active{transform:translateX(-50%) scale(.94)}
+
+  /* Floating Dev button (during play) */
+  #btnDevFloat{position:fixed;top:max(14px, env(safe-area-inset-top));
+    right:max(14px, env(safe-area-inset-right));
+    width:40px;height:40px;border-radius:50%;
+    background:rgba(0,255,200,.08);border:1px solid #00ffc8;color:#00ffc8;
+    font-size:15px;font-family:inherit;cursor:pointer;z-index:9;
+    display:none;align-items:center;justify-content:center;
+    box-shadow:0 0 12px rgba(0,255,200,.4),inset 0 0 10px rgba(0,255,200,.1);
+    transition:all .15s;pointer-events:auto;-webkit-tap-highlight-color:transparent;
+    opacity:.7}
+  #btnDevFloat:hover{opacity:1;box-shadow:0 0 20px rgba(0,255,200,.8)}
+  #btnDevFloat:active{transform:scale(.9)}
+
   .overlay{position:fixed;inset:0;display:flex;flex-direction:column;
     align-items:center;justify-content:center;padding:20px;text-align:center;
     background:rgba(5,1,15,.75);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
@@ -102,11 +116,13 @@
   .ver{position:absolute;bottom:16px;left:0;right:0;text-align:center;
     font-size:10px;letter-spacing:3px;color:#7a5cff;opacity:.5;pointer-events:none}
 
-  #devTrigger{position:absolute;bottom:6px;right:8px;background:none;border:none;
-    font-family:inherit;font-size:14px;color:#7a5cff;opacity:.35;cursor:pointer;
-    padding:6px 10px;border-radius:6px;pointer-events:auto;transition:opacity .2s,color .2s;
+  /* Static dev trigger (menu + pause cards) */
+  #devTrigger, #devTriggerMenu{position:absolute;bottom:6px;right:8px;
+    background:none;border:none;font-family:inherit;font-size:14px;color:#7a5cff;
+    opacity:.35;cursor:pointer;padding:6px 10px;border-radius:6px;
+    pointer-events:auto;transition:opacity .2s,color .2s;
     -webkit-tap-highlight-color:transparent}
-  #devTrigger:hover{opacity:.9;color:#00ffc8}
+  #devTrigger:hover, #devTriggerMenu:hover{opacity:.9;color:#00ffc8}
 
   .pass-wrap{position:relative;width:100%;pointer-events:auto}
   .pass-wrap #passInput{background:rgba(0,0,0,.6);border:1px solid #7a5cff;border-radius:6px;
@@ -128,6 +144,7 @@
   .dev-header{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .dev-header h2{color:#00ffc8;font-size:13px;letter-spacing:4px;font-weight:700;
     text-shadow:0 0 10px #00ffc8}
+  .dev-header h2 span{color:#ffd21e;font-size:10px;letter-spacing:2px;opacity:.8;margin-left:6px}
   #devHelp{width:24px;height:24px;border-radius:50%;background:rgba(0,255,200,.1);
     border:1px solid #00ffc8;color:#00ffc8;font-family:inherit;font-weight:700;
     font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;
@@ -173,6 +190,7 @@
 <div id="flash"></div>
 <div id="fpsDisplay">60 FPS</div>
 <button id="btnPause" title="Пауза (P / Esc)">⏸</button>
+<button id="btnDevFloat" title="Dev Console">⚙</button>
 
 <div id="ui">
   <div id="top">
@@ -215,6 +233,7 @@
     <div class="btn-group">
       <button class="main" id="btnStart">ИГРАТЬ</button>
     </div>
+    <button id="devTriggerMenu" title="System">⚙</button>
     <div class="ver" data-ver></div>
   </div>
 </div>
@@ -265,7 +284,7 @@
 <div class="overlay hide" id="devConsole">
   <div class="dev-window">
     <div class="dev-header">
-      <h2>⚡ DEV CONSOLE</h2>
+      <h2>⚡ DEV CONSOLE <span id="devCtxLabel"></span></h2>
       <button id="devHelp" title="Справка по командам">?</button>
     </div>
     <div id="devLog"></div>
@@ -284,7 +303,7 @@
 <script type="module">
 import * as THREE from 'three';
 
-const VERSION = '1.8.1';
+const VERSION = '1.9.0';
 document.querySelectorAll('[data-ver]').forEach(el => el.textContent = 'v' + VERSION);
 
 /* ═══════ КОНСТАНТЫ ═══════ */
@@ -735,20 +754,12 @@ let shieldBuffTime = 0;
 
 /* ═══════ ЛОКАЛИЗАЦИЯ ═══════ */
 const I18N = {
-  ru: {
-    score: 'ОЧКИ', coins: 'МОНЕТЫ',
-    magnet: '🧲 МАГНИТ', x2: '×2 ОЧКИ',
-    shieldActive: '🛡 ЩИТ АКТИВЕН',
-    shieldReady:  '[B] ЩИТ ГОТОВ',
-    shieldCd:     '[B] КД: ', cdSuffix: 'с'
-  },
-  en: {
-    score: 'SCORE', coins: 'COINS',
-    magnet: '🧲 MAGNET', x2: '×2 POINTS',
-    shieldActive: '🛡 SHIELD ACTIVE',
-    shieldReady:  '[B] SHIELD READY',
-    shieldCd:     '[B] CD: ', cdSuffix: 's'
-  }
+  ru: { score: 'ОЧКИ', coins: 'МОНЕТЫ', magnet: '🧲 МАГНИТ', x2: '×2 ОЧКИ',
+    shieldActive: '🛡 ЩИТ АКТИВЕН', shieldReady: '[B] ЩИТ ГОТОВ',
+    shieldCd: '[B] КД: ', cdSuffix: 'с' },
+  en: { score: 'SCORE', coins: 'COINS', magnet: '🧲 MAGNET', x2: '×2 POINTS',
+    shieldActive: '🛡 SHIELD ACTIVE', shieldReady: '[B] SHIELD READY',
+    shieldCd: '[B] CD: ', cdSuffix: 's' }
 };
 
 function applyLang() {
@@ -818,15 +829,12 @@ function spawnPattern(z) {
     const tr = rnd();
     const type = tr < 0.34 ? 0 : (tr < 0.67 ? 1 : 2);
     spawnObstacle(type, lane, z);
-
     let coinLane = lane;
     if (type === 2) { do { coinLane = randInt(3); } while (coinLane === lane); }
-
     const n = 3 + randInt(3);
     const startZ = z - 10;
     for (let i = 0; i < n; i++) spawnCoin(LANE_X[coinLane], 0.9, startZ - i * 2.2);
     len = 10 + (n - 1) * 2.2;
-
   } else if (r < 0.80) {
     const type = rnd() < 0.5 ? 0 : 1;
     for (let l = 0; l < 3; l++) spawnObstacle(type, l, z);
@@ -836,7 +844,6 @@ function spawnPattern(z) {
       for (let i = 0; i < n; i++)
         spawnCoin(LANE_X[l], 0.9, startZ - i * 2.2);
     len = 12 + (n - 1) * 2.2;
-
   } else {
     const n = 6 + randInt(3);
     for (let i = 0; i < n; i++) {
@@ -967,6 +974,7 @@ const elOver    = document.getElementById('over');
 const elGoScore = document.getElementById('goScore');
 const elGoCoins = document.getElementById('goCoins');
 const elBtnPause  = document.getElementById('btnPause');
+const elBtnDevFloat = document.getElementById('btnDevFloat');
 const elVol       = document.getElementById('vol');
 const elVolVal    = document.getElementById('volVal');
 const elFps       = document.getElementById('fpsDisplay');
@@ -1021,6 +1029,10 @@ function updateHUD(dt) {
   if (hudTimer < 0.07) return;
   hudTimer = 0;
   refreshHUD();
+}
+
+function updateDevBtnVisibility() {
+  elBtnDevFloat.style.display = (gameState === 'play') ? 'flex' : 'none';
 }
 
 /* ═══════ DEV CONSOLE ═══════ */
@@ -1081,7 +1093,8 @@ function clearAuth() {
   try { localStorage.removeItem(COOKIE_NAME); } catch {}
 }
 
-const elDevTrigger = document.getElementById('devTrigger');
+const elDevTrigger     = document.getElementById('devTrigger');
+const elDevTriggerMenu = document.getElementById('devTriggerMenu');
 const elDevPass    = document.getElementById('devPass');
 const elPassInput  = document.getElementById('passInput');
 const elPassToggle = document.getElementById('passToggle');
@@ -1093,54 +1106,78 @@ const elDevLog     = document.getElementById('devLog');
 const elDevClose   = document.getElementById('devClose');
 const elDevHelp    = document.getElementById('devHelp');
 const elDevHints   = document.getElementById('devHints');
+const elDevCtxLabel = document.getElementById('devCtxLabel');
 
 const devHistory = [];
 let devHistIdx = 0;
 let passVisible = false;
+let consoleOpenedFrom = 'menu';
+let autoResumeOnClose = false;
+
+function currentCtx() {
+  if (gameState === 'play')   return 'play';
+  if (gameState === 'paused') return 'pause';
+  return 'menu';
+}
+
+/* ─── Команды с контекстами ─── */
+const A = ['menu','pause','play']; // all
+const PP = ['pause','play'];       // paused + play
+const MP = ['menu','pause'];       // no play (view setup)
 
 const DEV_COMMANDS = [
-  { cmd: 'help',              desc: 'список команд' },
-  { cmd: 'reset',             desc: 'сбросить все dev-флаги' },
-  { cmd: 'clear',             desc: 'очистить лог' },
-  { cmd: 'profile',           desc: 'FPS, draw calls, треугольники' },
-  { cmd: 'god',               desc: 'бессмертие (вкл/выкл)' },
-  { cmd: 'noclip',            desc: 'проходить сквозь препятствия' },
-  { cmd: 'kill',              desc: 'мгновенный game over' },
-  { cmd: 'tp <0|1|2>',        desc: 'телепорт в полосу' },
-  { cmd: 'jump <v>',          desc: 'сила прыжка (по умолч. 15.5)' },
-  { cmd: 'ghost',             desc: 'игрок полупрозрачный' },
-  { cmd: 'trail',             desc: 'след за игроком' },
-  { cmd: 'autoplay',          desc: 'автоигра (бот)' },
-  { cmd: 'speed <множитель>', desc: 'множитель скорости' },
-  { cmd: 'slowmo <x>',        desc: 'таймскейл (0.5 = слоу-мо)' },
-  { cmd: 'coins <N>',         desc: 'установить монеты' },
-  { cmd: 'score <N>',         desc: 'установить очки' },
-  { cmd: 'inf coins',         desc: 'бесконечные монеты' },
-  { cmd: 'disable coins',     desc: 'выключить сбор монет' },
-  { cmd: 'coincolor <#hex>',  desc: 'цвет монет' },
-  { cmd: 'rain <N>',          desc: 'спавн N монет впереди' },
-  { cmd: 'inf magnet',        desc: 'бесконечный магнит' },
-  { cmd: 'inf x2',            desc: 'бесконечные ×2 очки' },
-  { cmd: 'inf shield',        desc: 'бесконечный щит' },
-  { cmd: 'buff magnet <сек>', desc: 'магнит на N секунд' },
-  { cmd: 'buff x2 <сек>',     desc: '×2 на N секунд' },
-  { cmd: 'buff shield <сек>', desc: 'щит на N секунд' },
-  { cmd: 'magnetradius <r>',  desc: 'радиус магнита (≈10.5)' },
-  { cmd: 'spawn magnet',      desc: 'магнит в текущей полосе' },
-  { cmd: 'spawn x2',          desc: '×2 в текущей полосе' },
-  { cmd: 'clearcd',           desc: 'сбросить КД щита' },
-  { cmd: 'disable shield',    desc: 'выключить щит' },
-  { cmd: 'noobs',             desc: 'выключить препятствия' },
-  { cmd: 'cam <z>',           desc: 'позиция камеры по Z' },
-  { cmd: 'fov <deg>',         desc: 'угол обзора (по умолч. 72)' },
-  { cmd: 'bg <#hex>',         desc: 'цвет фона/тумана' },
-  { cmd: 'hud',               desc: 'скрыть/показать HUD' },
-  { cmd: 'fps',               desc: 'счётчик FPS' },
-  { cmd: 'title <text>',      desc: 'заголовок вкладки' },
-  { cmd: 'lang <ru|en>',      desc: 'язык HUD' },
-  { cmd: 'disable sound',     desc: 'выключить звук' },
-  { cmd: 'logout',            desc: 'удалить cookie и запросить пароль снова' }
+  // Utility
+  { cmd: 'help',              desc: 'список команд',              ctx: A },
+  { cmd: 'reset',             desc: 'сбросить все dev-флаги',     ctx: A },
+  { cmd: 'clear',             desc: 'очистить лог',               ctx: A },
+  { cmd: 'profile',           desc: 'FPS, draw calls, треугольники', ctx: A },
+  { cmd: 'logout',            desc: 'удалить cookie',             ctx: A },
+  // Movement / player
+  { cmd: 'god',               desc: 'бессмертие (вкл/выкл)',      ctx: A },
+  { cmd: 'noclip',            desc: 'проходить сквозь препятствия', ctx: A },
+  { cmd: 'noobs',             desc: 'выключить препятствия',      ctx: A },
+  { cmd: 'kill',              desc: 'мгновенный game over',       ctx: PP },
+  { cmd: 'tp <0|1|2>',        desc: 'телепорт в полосу',          ctx: PP },
+  { cmd: 'jump <v>',          desc: 'сила прыжка (15.5)',         ctx: A },
+  { cmd: 'ghost',             desc: 'игрок полупрозрачный',       ctx: A },
+  { cmd: 'trail',             desc: 'след за игроком',            ctx: A },
+  { cmd: 'autoplay',          desc: 'автоигра (бот)',             ctx: A },
+  // Motion
+  { cmd: 'speed <множитель>', desc: 'множитель скорости',         ctx: A },
+  { cmd: 'slowmo <x>',        desc: 'таймскейл (0.5 = слоу-мо)',  ctx: A },
+  // Coins / score
+  { cmd: 'coins <N>',         desc: 'установить монеты',          ctx: PP },
+  { cmd: 'score <N>',         desc: 'установить очки',            ctx: PP },
+  { cmd: 'inf coins',         desc: 'бесконечные монеты',         ctx: A },
+  { cmd: 'disable coins',     desc: 'выключить сбор монет',       ctx: A },
+  { cmd: 'coincolor <#hex>',  desc: 'цвет монет',                 ctx: A },
+  { cmd: 'rain <N>',          desc: 'спавн N монет впереди',      ctx: PP },
+  // Buffs
+  { cmd: 'inf magnet',        desc: 'бесконечный магнит',         ctx: A },
+  { cmd: 'inf x2',            desc: 'бесконечные ×2 очки',        ctx: A },
+  { cmd: 'inf shield',        desc: 'бесконечный щит',            ctx: A },
+  { cmd: 'buff magnet <сек>', desc: 'магнит на N секунд',         ctx: PP },
+  { cmd: 'buff x2 <сек>',     desc: '×2 на N секунд',             ctx: PP },
+  { cmd: 'buff shield <сек>', desc: 'щит на N секунд',            ctx: PP },
+  { cmd: 'magnetradius <r>',  desc: 'радиус магнита (≈10.5)',     ctx: A },
+  { cmd: 'spawn magnet',      desc: 'магнит в текущей полосе',    ctx: PP },
+  { cmd: 'spawn x2',          desc: '×2 в текущей полосе',        ctx: PP },
+  { cmd: 'clearcd',           desc: 'сбросить КД щита',           ctx: PP },
+  { cmd: 'disable shield',    desc: 'выключить щит',              ctx: A },
+  // View
+  { cmd: 'cam <z>',           desc: 'позиция камеры по Z',        ctx: MP },
+  { cmd: 'fov <deg>',         desc: 'угол обзора (72)',           ctx: MP },
+  { cmd: 'bg <#hex>',         desc: 'цвет фона/тумана',           ctx: MP },
+  // UI / system
+  { cmd: 'hud',               desc: 'скрыть/показать HUD',        ctx: A },
+  { cmd: 'fps',               desc: 'счётчик FPS',                ctx: A },
+  { cmd: 'title <text>',      desc: 'заголовок вкладки',          ctx: A },
+  { cmd: 'lang <ru|en>',      desc: 'язык HUD',                   ctx: A },
+  { cmd: 'disable sound',     desc: 'выключить звук',             ctx: A }
 ];
+
+const CTX_LABEL = { menu: 'MENU', pause: 'PAUSE', play: 'PLAY' };
+const CTX_COLOR = { menu: '#00e5ff', pause: '#ffd21e', play: '#ff2fb0' };
 
 function devPrint(text, cls = '') {
   const line = document.createElement('div');
@@ -1167,13 +1204,18 @@ function devPrintRich(parts, cls = '') {
   elDevLog.scrollTop = elDevLog.scrollHeight;
 }
 
+function updateCtxLabel() {
+  elDevCtxLabel.textContent = '[' + CTX_LABEL[consoleOpenedFrom] + ']';
+  elDevCtxLabel.style.color = CTX_COLOR[consoleOpenedFrom];
+  elDevCtxLabel.style.textShadow = '0 0 8px ' + CTX_COLOR[consoleOpenedFrom];
+}
+
 function updateHints() {
   const q = elDevInput.value.trim().toLowerCase();
   elDevHints.innerHTML = '';
 
-  let list;
-  if (!q) list = DEV_COMMANDS;
-  else list = DEV_COMMANDS.filter(c => c.cmd.toLowerCase().startsWith(q));
+  let list = DEV_COMMANDS.filter(c => c.ctx.includes(consoleOpenedFrom));
+  if (q) list = list.filter(c => c.cmd.toLowerCase().startsWith(q));
 
   if (list.length === 0) {
     const none = document.createElement('div');
@@ -1231,19 +1273,21 @@ elDevHelp.addEventListener('click', () => {
 });
 
 function printFullHelp() {
-  devPrint('─── СПРАВКА ПО КОМАНДАМ ───', 'info');
-  DEV_COMMANDS.forEach(entry => {
-    const parts = entry.cmd.split(/(<[^>]+>)/g);
-    const line = [];
-    parts.forEach(p => {
-      if (p.startsWith('<') && p.endsWith('>')) line.push([p, 'arg']);
-      else line.push([p, 'ok']);
+  devPrint('─── СПРАВКА (' + CTX_LABEL[consoleOpenedFrom] + ') ───', 'info');
+  DEV_COMMANDS
+    .filter(c => c.ctx.includes(consoleOpenedFrom))
+    .forEach(entry => {
+      const parts = entry.cmd.split(/(<[^>]+>)/g);
+      const line = [];
+      parts.forEach(p => {
+        if (p.startsWith('<') && p.endsWith('>')) line.push([p, 'arg']);
+        else line.push([p, 'ok']);
+      });
+      line.push(['   —   ', 'info']);
+      line.push([entry.desc, 'info']);
+      devPrintRich(line);
     });
-    line.push(['   —   ', 'info']);
-    line.push([entry.desc, 'info']);
-    devPrintRich(line);
-  });
-  devPrint('Подсказка: Tab — автодополнение, клик по строке ниже — вставить команду, ↑/↓ — история.', 'info');
+  devPrint('Подсказка: Tab — автодополнение, клик по строке ниже — вставить, ↑/↓ — история.', 'info');
   elDevLog.scrollTop = elDevLog.scrollHeight;
 }
 
@@ -1259,31 +1303,56 @@ elPassToggle.addEventListener('click', () => {
   setPassVisible(!passVisible);
 });
 
-elDevTrigger.addEventListener('click', () => {
+/* ─── Единый обработчик открытия консоли ─── */
+function handleDevOpen() {
   SFX.click();
-  // Уже авторизован (cookie/localStorage) — сразу открываем консоль
+
+  // Запоминаем контекст ДО паузы
+  consoleOpenedFrom = currentCtx();
+  const wasPlaying = (gameState === 'play');
+  autoResumeOnClose = wasPlaying;
+
+  // Если играем — сразу ставим на паузу (чтобы не умереть с открытой консолью)
+  if (wasPlaying) pauseGame();
+
+  // Уже авторизован — сразу открываем
   if (dev.active || isDevAuthorized()) {
     openConsole();
     return;
   }
-  // Первый вход — запрашиваем пароль
+
+  // Иначе — пароль
   elDevPass.classList.remove('hide');
   elPassInput.value = '';
   setPassVisible(false);
   elPassInput.style.borderColor = '';
   elPassInput.style.boxShadow = '';
   setTimeout(() => elPassInput.focus(), 60);
-});
+}
+
+elDevTrigger.addEventListener('click', handleDevOpen);
+elDevTriggerMenu.addEventListener('click', handleDevOpen);
+elBtnDevFloat.addEventListener('click', handleDevOpen);
 
 function closePass() { elDevPass.classList.add('hide'); }
-elPassCancel.addEventListener('click', () => { SFX.click(); closePass(); });
+elPassCancel.addEventListener('click', () => {
+  SFX.click();
+  closePass();
+  if (autoResumeOnClose && gameState === 'paused') {
+    resumeGame();
+  }
+  autoResumeOnClose = false;
+});
 
 function openConsole() {
   elDevConsole.classList.remove('hide');
   dev.active = true;
+  updateCtxLabel();
   if (!elDevLog.dataset.init) {
     elDevLog.dataset.init = '1';
-    devPrint('Доступ разрешён. Введите "help" или нажмите "?" для списка команд.', 'info');
+    devPrint('Доступ разрешён. Контекст: ' + CTX_LABEL[consoleOpenedFrom] + '. Введите "help" или "?".', 'info');
+  } else {
+    devPrint('Контекст: ' + CTX_LABEL[consoleOpenedFrom] + '.', 'info');
   }
   elDevInput.focus();
   updateHints();
@@ -1310,12 +1379,20 @@ function tryPass() {
 elPassSubmit.addEventListener('click', tryPass);
 elPassInput.addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); tryPass(); }
-  else if (e.key === 'Escape') closePass();
+  else if (e.key === 'Escape') {
+    closePass();
+    if (autoResumeOnClose && gameState === 'paused') resumeGame();
+    autoResumeOnClose = false;
+  }
 });
 
 elDevClose.addEventListener('click', () => {
   SFX.click();
   elDevConsole.classList.add('hide');
+  if (autoResumeOnClose && gameState === 'paused') {
+    resumeGame();
+  }
+  autoResumeOnClose = false;
 });
 
 /* ═══════ ПАРСЕР КОМАНД ═══════ */
@@ -1335,6 +1412,16 @@ function devProcessCommand(raw) {
   devPrint('> ' + raw, 'cmd');
   const cmd = tokens[0].toLowerCase();
   const args = tokens.slice(1);
+
+  // Проверка контекста
+  const entry = DEV_COMMANDS.find(c => c.cmd.split(/\s/)[0] === cmd &&
+    (args.length === 0 ? !c.cmd.includes(' ') : c.cmd.startsWith(cmd + ' ')));
+  const allowed = DEV_COMMANDS.filter(c => c.ctx.includes(consoleOpenedFrom))
+    .some(c => c.cmd.split(/\s/)[0] === cmd);
+  if (!allowed) {
+    devPrint('Команда "' + cmd + '" недоступна в контексте ' + CTX_LABEL[consoleOpenedFrom], 'err');
+    return;
+  }
 
   switch (cmd) {
     case 'help': printFullHelp(); break;
@@ -1359,7 +1446,7 @@ function devProcessCommand(raw) {
       break;
 
     case 'kill':
-      if (gameState !== 'play') { devPrint('Не в игре', 'err'); break; }
+      if (gameState === 'menu' || gameState === 'over') { devPrint('Не в игре', 'err'); break; }
       gameOver();
       devPrint('Game over', 'ok');
       break;
@@ -1374,7 +1461,7 @@ function devProcessCommand(raw) {
 
     case 'jump': {
       const v = parseFloat(args[0]);
-      if (!isFinite(v) || v <= 0) { devPrint('Текущая сила прыжка: ' + dev.jumpV, 'info'); break; }
+      if (!isFinite(v) || v <= 0) { devPrint('Текущая сила: ' + dev.jumpV, 'info'); break; }
       dev.jumpV = v;
       devPrint('Сила прыжка: ' + v, 'ok');
       break;
@@ -1413,19 +1500,14 @@ function devProcessCommand(raw) {
       } else if (sub === 'shield' || sub === 'board') {
         dev.infiniteBuffs.board = !dev.infiniteBuffs.board;
         devPrint('∞ щит: ' + (dev.infiniteBuffs.board ? 'ВКЛ' : 'ВЫКЛ'), 'ok');
-      } else {
-        devPrint('Ошибка: coins / magnet / x2 / shield', 'err');
-      }
+      } else devPrint('Ошибка: coins / magnet / x2 / shield', 'err');
       break;
     }
 
     case 'buff': {
       const sub = (args[0] || '').toLowerCase();
       const dur = parseFloat(args[1]);
-      if (!isFinite(dur) || dur <= 0) {
-        devPrint('Ошибка: buff <name> <sec>', 'err');
-        break;
-      }
+      if (!isFinite(dur) || dur <= 0) { devPrint('Ошибка: buff <name> <sec>', 'err'); break; }
       if (sub === 'magnet') { magnetTimer = Math.max(magnetTimer, dur); devPrint('Магнит ' + dur + 'с', 'ok'); }
       else if (sub === 'x2') { x2Timer = Math.max(x2Timer, dur); devPrint('×2 ' + dur + 'с', 'ok'); }
       else if (sub === 'shield' || sub === 'board') { boardActive = true; shieldBuffTime = dur; devPrint('Щит ' + dur + 'с', 'ok'); }
@@ -1597,24 +1679,13 @@ function devProcessCommand(raw) {
       break;
 
     case 'reset':
-      dev.immortal = false;
-      dev.noclip = false;
-      dev.noObstacles = false;
+      dev.immortal = false; dev.noclip = false; dev.noObstacles = false;
       dev.infiniteCoins = false;
-      dev.infiniteBuffs.magnet = false;
-      dev.infiniteBuffs.x2 = false;
-      dev.infiniteBuffs.board = false;
-      dev.speedMultiplier = 1;
-      dev.timeScale = 1;
-      dev.magnetR2 = DEFAULT_MAGNET_R2;
-      dev.jumpV = JUMP_V;
-      dev.showFps = false;
-      dev.ghost = false;
-      dev.trail = false;
-      dev.autoplay = false;
-      dev.soundOff = false;
-      dev.disableCoins = false;
-      dev.disableShield = false;
+      dev.infiniteBuffs.magnet = false; dev.infiniteBuffs.x2 = false; dev.infiniteBuffs.board = false;
+      dev.speedMultiplier = 1; dev.timeScale = 1;
+      dev.magnetR2 = DEFAULT_MAGNET_R2; dev.jumpV = JUMP_V;
+      dev.showFps = false; dev.ghost = false; dev.trail = false; dev.autoplay = false;
+      dev.soundOff = false; dev.disableCoins = false; dev.disableShield = false;
       dev.coinColor.setHex(0xffd21e);
       elFps.style.display = 'none';
       trailMesh.visible = false;
@@ -1652,7 +1723,8 @@ elDevInput.addEventListener('keydown', e => {
     e.preventDefault();
     const q = elDevInput.value.trim().toLowerCase();
     if (!q) return;
-    const match = DEV_COMMANDS.find(c => c.cmd.toLowerCase().startsWith(q));
+    const list = DEV_COMMANDS.filter(c => c.ctx.includes(consoleOpenedFrom));
+    const match = list.find(c => c.cmd.toLowerCase().startsWith(q));
     if (match) {
       elDevInput.value = match.cmd;
       const start = match.cmd.indexOf('<');
@@ -1666,23 +1738,19 @@ elDevInput.addEventListener('keydown', e => {
     }
   } else if (e.key === 'ArrowUp') {
     e.preventDefault();
-    if (devHistIdx > 0) {
-      devHistIdx--;
-      elDevInput.value = devHistory[devHistIdx] || '';
-      updateHints();
-    }
+    if (devHistIdx > 0) { devHistIdx--; elDevInput.value = devHistory[devHistIdx] || ''; updateHints(); }
   } else if (e.key === 'ArrowDown') {
     e.preventDefault();
     if (devHistIdx < devHistory.length - 1) {
-      devHistIdx++;
-      elDevInput.value = devHistory[devHistIdx] || '';
+      devHistIdx++; elDevInput.value = devHistory[devHistIdx] || '';
     } else {
-      devHistIdx = devHistory.length;
-      elDevInput.value = '';
+      devHistIdx = devHistory.length; elDevInput.value = '';
     }
     updateHints();
   } else if (e.key === 'Escape') {
     elDevConsole.classList.add('hide');
+    if (autoResumeOnClose && gameState === 'paused') resumeGame();
+    autoResumeOnClose = false;
   }
 });
 
@@ -1692,6 +1760,7 @@ function pauseGame() {
   gameState = 'paused';
   elPause.classList.remove('hide');
   elBtnPause.style.display = 'none';
+  updateDevBtnVisibility();
   SFX.click();
 }
 
@@ -1700,6 +1769,7 @@ function resumeGame() {
   gameState = 'play';
   elPause.classList.add('hide');
   elBtnPause.style.display = 'flex';
+  updateDevBtnVisibility();
   lastTime = performance.now();
   SFX.click();
   if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
@@ -1711,6 +1781,7 @@ function quitToMenu() {
   elPause.classList.add('hide');
   elMenu.classList.remove('hide');
   elBtnPause.style.display = 'none';
+  updateDevBtnVisibility();
   resetGame();
   SFX.click();
 }
@@ -1757,6 +1828,7 @@ function startGame() {
   elOver.classList.add('hide');
   elPause.classList.add('hide');
   elBtnPause.style.display = 'flex';
+  updateDevBtnVisibility();
   lastTime = performance.now();
 }
 
@@ -1766,6 +1838,7 @@ function gameOver() {
   elGoCoins.textContent = coins + ' МОНЕТ';
   elOver.classList.remove('hide');
   elBtnPause.style.display = 'none';
+  updateDevBtnVisibility();
   elBoard.className = '';
   elMagnet.classList.remove('on');
   elX2.classList.remove('on');
@@ -1950,10 +2023,7 @@ function update(dt) {
       c.active = false;
       coins++;
       score += COIN_SCORE * (x2Timer > 0 ? 2 : 1);
-      if (coinSoundCooldown <= 0) {
-        SFX.coin();
-        coinSoundCooldown = 0.09;
-      }
+      if (coinSoundCooldown <= 0) { SFX.coin(); coinSoundCooldown = 0.09; }
     }
   }
 
@@ -2084,7 +2154,6 @@ function renderInstances() {
 let lastTime = performance.now();
 let loopDtAvg = 1 / 60;
 const MAX_DT = 1 / 30;
-
 let fpsAccum = 0, fpsFrames = 0;
 
 function loop(now) {
@@ -2102,8 +2171,7 @@ function loop(now) {
     fpsFrames++;
     if (fpsAccum >= 0.5) {
       elFps.textContent = Math.round(fpsFrames / fpsAccum) + ' FPS';
-      fpsAccum = 0;
-      fpsFrames = 0;
+      fpsAccum = 0; fpsFrames = 0;
     }
   }
 
