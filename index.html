@@ -1606,13 +1606,8 @@ function handleDevOpen() {
   const wasPlaying = (gameState === 'play');
   autoResumeOnClose = wasPlaying;
   if (wasPlaying) pauseGame();
-  if (isMasterNick() && !isDevAuthorized()) {
-    elDevPass.classList.remove('hide');
-    elPassInput.value = ''; setPassVisible(false);
-    elPassInput.style.borderColor = ''; elPassInput.style.boxShadow = '';
-    setTimeout(() => elPassInput.focus(), 60);
-    return;
-  }
+  // Мастер вводит код непосредственно в DEV CONSOLE.
+  // Не блокируем открытие консоли отдельным окном пароля.
   openConsole();
 }
 elDevTrigger.addEventListener('click', handleDevOpen);
@@ -1680,6 +1675,25 @@ function devParseArgs(s) { return s.trim().split(/\s+/).filter(Boolean); }
 function parseHexColor(str) { if (!str) return null; let s = str.trim(); if (s.startsWith('#')) s = s.slice(1); if (!/^[0-9a-fA-F]{6}$/.test(s)) return null; return parseInt(s, 16); }
 
 function devProcessCommand(raw) {
+  const entered = String(raw).trim();
+
+  // Мастер-код проверяется до преобразования команды в нижний регистр,
+  // поэтому сохраняются исходный регистр и все специальные символы.
+  if (entered === DEV_PASSWORD) {
+    devPrint('> ' + raw, 'cmd');
+    if (!isMasterNick()) {
+      SFX.error();
+      devPrint('Вам недоступен мастер-доступ: установите ник Developer.', 'err');
+      return;
+    }
+    saveAuth();
+    SFX.powerup();
+    updateHints();
+    updateMenuHint();
+    devPrint('✓ МАСТЕР-ДОСТУП АКТИВИРОВАН. Все команды разблокированы.', 'ok');
+    return;
+  }
+
   let tokens = devParseArgs(raw);
   if (!tokens.length) return;
   devPrint('> ' + raw, 'cmd');
